@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.5.0',
+  version: '2.6.0',
   updatedAt: '2026-12-01',
-  summary: '放慢 Type 試色並保留品牌青藍，聯絡區由游標 Agent 逐步畫出粒子署名。'
+  summary: '依視窗高度調整首頁取景，聯絡區由放大的游標協作招呼、排出姓名並謝幕。'
 };

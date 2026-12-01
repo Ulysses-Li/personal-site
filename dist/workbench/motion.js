@@ -8,7 +8,7 @@
   // 01｜可調設定：先轉場、再組裝、最後停留閱讀；所有時間使用毫秒。
   const CONFIG = {
     duration: 1100,
-    signatureDuration: 2500,
+    signatureDuration: 4900,
     sectionPreparation: 760,
     scrollDuration: 650,
     readingMinimum: 1100,
@@ -40,7 +40,10 @@
   const count = document.querySelector('#layer-count');
   const arrival = document.querySelector('#arrival-dialog');
   const hero = document.querySelector('#home');
+  const heroCopy = hero?.querySelector('.hero-copy');
+  const heroActions = heroCopy?.querySelector('.hero-actions');
   const signature = document.querySelector('[data-signature]');
+  const signatureStage = signature?.querySelector('.particle-stage');
   const swatches = document.querySelector('#type-swatches');
   const typeColors = [...(swatches?.querySelectorAll('[data-tone]') ?? [])];
   // 每顆色票留有可辨識的停留時間，與組裝、暫停及倍速共用時鐘。
@@ -48,6 +51,7 @@
   let agents = [], tasks = [], sections = [], totalTime = 0, elapsed = 0, previousTime = 0;
   let state = 'ready', speed = 1, follow = true, raf = 0, lastPercent = -1;
   let currentSection = null, followMotion = null, typeReview = null;
+  let followNeedsFraming = false;
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   const ease = value => 1 - Math.pow(1 - clamp(value), 3);
 
@@ -133,12 +137,23 @@
     followButton.setAttribute('title', `${follow ? '關閉' : '開啟'}畫面跟隨（A）`);
   }
   // 捲動和組裝共用 elapsed 時鐘：暫停不前進、改速不重算起點，也不排入原生 smooth 佇列。
+  function heroFollowTop() {
+    // 桌機從文件頂端看完整雙欄。短手機只捲動閱讀所需的距離，並保留開頭眉題。
+    if (!compact.matches || !heroCopy) return 0;
+    const box = heroCopy.getBoundingClientRect();
+    const dockTop = dock.getBoundingClientRect().top || innerHeight;
+    const mostScroll = Math.max(0, box.top + scrollY - 42);
+    const actionsBottom = heroActions?.getBoundingClientRect().bottom ?? box.bottom;
+    return clamp(actionsBottom + scrollY - dockTop + 12, 0, mostScroll);
+  }
   function beginFollow(section) {
     followMotion = null;
     if (!follow || !section) return;
     const headerHeight = document.querySelector('.site-header')?.getBoundingClientRect().height || 64;
     const topInset = clamp(headerHeight + 24, 80, 144);
-    const top = section.group.dataset.buildGroup === 'header' ? 0 : section.anchor.getBoundingClientRect().top + scrollY - topInset;
+    let top = 0;
+    if (section.group === hero) top = heroFollowTop();
+    else if (section.group.dataset.buildGroup !== 'header') top = section.anchor.getBoundingClientRect().top + scrollY - topInset;
     const target = clamp(top, 0, Math.max(0, document.documentElement.scrollHeight - innerHeight));
     if (Math.abs(target - scrollY) <= 1) return;
     followMotion = { from: scrollY, to: target, start: elapsed, duration: CONFIG.scrollDuration };
@@ -152,7 +167,7 @@
   }
   function moveAgent(agent, task, now) {
     if (!task) {
-      agent.cursor.classList.remove('is-active');
+      agent.cursor.classList.remove('is-active', 'is-signature-agent');
       agent.frame.classList.remove('is-active');
       agent.job = null;
       return;
@@ -162,14 +177,18 @@
       agent.from = { x: agent.x, y: agent.y };
     }
     const p = clamp((now - task.start) / task.duration);
-    const box = task.element.getBoundingClientRect();
+    const makesSignature = task.element === signature;
+    const box = (makesSignature && signatureStage ? signatureStage : task.element).getBoundingClientRect();
+    agent.cursor.classList.toggle('is-signature-agent', makesSignature);
     const end = { x: box.left + Math.min(box.width, innerWidth - box.left - 20) * .78, y: box.top + Math.min(box.height, 240) * .76 };
     const target = p < .48 ? { x: box.left + 8, y: box.top + 8 } : end;
-    if (task.element === signature) {
+    if (makesSignature) {
       const ink = signatureProgress(p);
-      const approach = ease(p / .18);
-      const x = box.left + box.width * (.13 + .74 * ink);
-      const y = box.top + box.height * (.5 - Math.sin(ink * Math.PI * 2) * .09);
+      const approach = ease(p / .12);
+      const assembly = clamp((ink - .22) / .60);
+      const departure = ease((ink - .82) / .18);
+      const x = box.left + box.width * (.10 + .03 * ease(ink / .22) + .72 * assembly + .035 * departure);
+      const y = box.top + box.height * (.27 + .24 * ease(ink / .22) - Math.sin(assembly * Math.PI * 2) * .09 - .21 * departure);
       agent.x = agent.from.x + (x - agent.from.x) * approach;
       agent.y = agent.from.y + (y - agent.from.y) * approach;
     } else if (p < .48) {
@@ -186,23 +205,28 @@
     agent.cursor.classList.toggle('is-active', visible);
     agent.cursor.style.transform = `translate3d(${agent.x.toFixed(2)}px,${agent.y.toFixed(2)}px,0)`;
     const draw = clamp((p - .25) / .32);
-    agent.frame.classList.toggle('is-active', visible && p > .25 && p < .94);
+    agent.frame.classList.toggle('is-active', visible && !makesSignature && p > .25 && p < .94);
     agent.frame.style.transform = `translate3d(${box.left.toFixed(2)}px,${box.top.toFixed(2)}px,0)`;
     agent.frame.style.width = `${Math.max(0, box.width * draw).toFixed(2)}px`;
     agent.frame.style.height = `${Math.max(0, box.height * draw).toFixed(2)}px`;
     agent.label.textContent = `${Math.round(box.width)} × ${Math.round(box.height)}`;
   }
   function signatureProgress(p) {
-    return clamp((p - .18) / .75);
+    return clamp((p - .12) / .82);
   }
   function paintSignature(progress) {
     signature.dispatchEvent(new CustomEvent('signature:build', { detail: progress }));
   }
   function buildSignature(task, p) {
-    if (p < .18) return;
-    const complete = p >= .93;
+    if (p < .12) return;
+    const progress = signatureProgress(p);
+    const complete = p >= .94;
     signature.classList.add('is-built');
-    paintSignature(complete ? 1 : signatureProgress(p));
+    if (progress >= .10) {
+      const phase = progress >= .80 ? 'thanks' : 'greeting';
+      if (signature.dataset.signaturePhase !== phase) signature.dataset.signaturePhase = phase;
+    }
+    paintSignature(complete ? 1 : progress);
     if (complete) {
       task.built = true;
       signature.inert = false;
@@ -261,8 +285,9 @@
     elapsed += Math.max(0, time - previousTime) * speed;
     previousTime = time;
     const section = sections.find(item => elapsed >= item.start && elapsed < item.end) || sections.at(-1);
-    if (section !== currentSection) {
+    if (section !== currentSection || followNeedsFraming) {
       currentSection = section;
+      followNeedsFraming = false;
       beginFollow(section);
     }
     updateFollow();
@@ -306,10 +331,12 @@
     lastPercent = -1;
     currentSection = null;
     followMotion = null;
+    followNeedsFraming = false;
     layers.forEach(layer => { layer.classList.remove('is-built', 'is-wiring'); layer.style.removeProperty('opacity'); layer.inert = true; });
     document.body.classList.add('is-building');
     if (signature) {
       signature.classList.remove('is-signature-revealed');
+      delete signature.dataset.signaturePhase;
       paintSignature(0);
       signature.hidden = false;
     }
@@ -345,14 +372,16 @@
     clearTypeReview(true);
     if (signature && !signature.classList.contains('is-signature-revealed')) {
       signature.hidden = true;
+      delete signature.dataset.signaturePhase;
       paintSignature(0);
     }
     followMotion = null;
+    followNeedsFraming = false;
     elapsed = totalTime;
     document.body.classList.remove('is-building', 'is-playing');
     document.documentElement.classList.remove('assembly-playing');
     layers.forEach(layer => { layer.classList.remove('is-built', 'is-wiring'); layer.style.removeProperty('opacity'); layer.inert = false; });
-    agents.forEach(agent => { agent.cursor.classList.remove('is-active'); agent.frame.classList.remove('is-active'); });
+    agents.forEach(agent => { agent.cursor.classList.remove('is-active', 'is-signature-agent'); agent.frame.classList.remove('is-active'); });
     updateControls();
     lastPercent = -1;
     updateProgress();
@@ -450,6 +479,9 @@
   // 暫停期間的手動閱讀也會取消剩餘捲動；繼續時不把視窗拉回舊位置。
   window.addEventListener('wheel', () => { if (state === 'playing' || state === 'paused') setFollow(false); }, { passive: true });
   window.addEventListener('touchstart', event => { if ((state === 'playing' || state === 'paused') && !dock.contains(event.target)) setFollow(false); }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (state === 'playing' && follow) followNeedsFraming = true;
+  }, { passive: true });
   document.addEventListener('focusin', event => { if ((state === 'playing' || state === 'paused') && !dock.contains(event.target)) setFollow(false); });
   document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', () => { if (state === 'playing' || state === 'paused') finish(); }));
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });

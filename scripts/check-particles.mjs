@@ -1,6 +1,6 @@
 /*
- * 游標粒子生命週期｜執行真實 particles.js，驗證靜態姓名與短暫互動。
- * Canvas 替身以量測後的文字矩形提供可取樣像素，僅驗字寬、座標與排程。
+ * 游標粒子生命週期｜執行真實 particles.js，驗證分工排字及短暫互動。
+ * Canvas 替身以量測後的文字矩形提供可取樣像素，記錄游標位置、尺寸及透明度。
  * 實際字型、字母筆畫和觸控觀感仍由瀏覽器驗收，不以矩形替身宣稱視覺通過。
  */
 import assert from 'node:assert/strict';
@@ -36,27 +36,20 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   if (building) body.classList.add('is-building');
   const box = { width, height, left: 10, top: 20 };
   stage.getBoundingClientRect = () => ({ ...box });
-  const positions = [];
-  const lettering = [];
+  const sprites = [];
   const layouts = [];
-  const underlay = [];
   const queries = [];
   let draws = 0;
   let transform;
-  let clipRight = null;
-  let nextClipRight = null;
   const context = {
     setTransform(...values) { transform = values; },
-    clearRect() { positions.length = 0; underlay.length = 0; draws++; },
-    save() { assert.equal(clipRight, null); },
-    restore() { clipRight = null; },
-    beginPath() { nextClipRight = null; },
-    rect(x, _y, width) { nextClipRight = x + width; },
-    clip() { clipRight = nextClipRight; },
-    fillText(text, x, y) {
-      if (clipRight === null || x < clipRight) underlay.push({ text, x, y, font: this.font, color: this.fillStyle });
+    clearRect() { sprites.length = 0; draws++; },
+    fillText() { assert.fail('姓名只可印在取樣用畫布，舞台畫布只能畫游標'); },
+    fill(path) {
+      assert.ok(path instanceof Path2D);
+      const density = canvas.width / box.width || 1;
+      sprites.push({ x: transform[4] / density, y: transform[5] / density, size: Math.hypot(transform[0], transform[1]) / density, color: this.fillStyle, opacity: this.globalAlpha });
     },
-    fill() { positions.push([transform[4], transform[5]]); },
     stroke() {}
   };
   const canvas = { width: 0, height: 0, getContext: () => contextAvailable ? context : null, getBoundingClientRect: () => ({ ...box }) };
@@ -84,7 +77,6 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
         const metrics = this.measureText(text);
         const glyph = { text, x, y, width: metrics.width, ascent: metrics.actualBoundingBoxAscent, descent: metrics.actualBoundingBoxDescent, font: this.font };
         rendered.push(glyph);
-        lettering.push({ ...glyph, stageWidth: sample.width, stageHeight: sample.height });
       },
       getImageData(_x, _y, w, h) {
         const pixels = new Uint8ClampedArray(w * h * 4);
@@ -115,10 +107,11 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
       observe() {}
     };
   }
+  class Path2D {}
   const sandbox = {
     document, Uint8ClampedArray,
     performance: { now: () => now },
-    Path2D: class {},
+    Path2D,
     MutationObserver: observer('mutation'),
     IntersectionObserver: observer('intersection'),
     ResizeObserver: observer('resize'),
@@ -132,9 +125,9 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: 'workbench/particles.js' });
   const build = detail => panel.emit('signature:build', { detail });
   if (revealed) build(1);
-  const snapshot = () => positions.map(point => point.map(value => value / (canvas.width / box.width || 1)));
+  const snapshot = () => sprites.map(({ x, y }) => [x, y]);
   return {
-    panel, canvas, fallback, lettering, queries, box, underlay, layouts,
+    panel, canvas, fallback, queries, box, sprites, layouts,
     layout: () => layouts.at(-1) ?? [],
     build, pending: () => scheduled.size,
     draws: () => draws,
@@ -147,7 +140,7 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
       observers.mutation();
     },
     resize(w = box.width, h = box.height) { box.width = w; box.height = h; observers.resize(); },
-    pointer(name, type = 'mouse', point = snapshot()[Math.floor(positions.length / 2)]) {
+    pointer(name, type = 'mouse', point = snapshot()[Math.floor(sprites.length / 2)]) {
       const [x, y] = point ?? [box.width / 2, box.height / 2];
       stage.emit(name, { clientX: box.left + x, clientY: box.top + y, pointerType: type });
     },
@@ -179,7 +172,7 @@ check('沒有 toolbar 也能顯示固定姓名；進屏、重複通知與久置�
   assert.ok(app.panel.classList.contains('is-ready'));
   assert.equal(app.fallback.textContent, 'LOUIS LI');
   assert.equal(app.panel.dataset.shape, 'name');
-  assert.ok(app.snapshot().length > 0 && app.snapshot().length <= 440);
+  assert.ok(app.snapshot().length > 0 && app.snapshot().length <= 460);
   assert.ok(!app.queries.some(query => /controls|toggle|next|label/.test(query)));
   assert.equal(app.pending(), 0);
   app.visible(true);
@@ -197,9 +190,11 @@ check('沒有 toolbar 也能顯示固定姓名；進屏、重複通知與久置�
   const size = Number(runs[0].font.match(/([\d.]+)px/)[1]);
   for (const index of [0, 1, 2, 3, 5]) assert.ok(Math.abs(runs[index + 1].x - runs[index].x - runs[index].width - size * 0.1) < 0.001);
   assert.ok(Math.abs(runs[5].x - runs[4].x - runs[4].width - size * 0.55) < 0.001);
-  assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= app.box.width * 0.76);
-  assert.deepEqual(app.underlay.map(({ text, x, y, font }) => ({ text, x, y, font })), runs.map(({ text, x, y, font }) => ({ text, x, y, font })));
-  assert.ok(app.underlay.every(run => run.color === '#578a9e'), '粒子下方必須有可讀的實心姓名');
+  assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= app.box.width * 0.78 + 0.001);
+  assert.ok(app.sprites.every(sprite => sprite.opacity === 1 && sprite.size >= 0.58 && sprite.size <= 0.94));
+  for (const run of runs) {
+    assert.ok(app.sprites.some(sprite => sprite.x >= run.x && sprite.x <= run.x + run.width), `每個字都必須有游標：${run.text}`);
+  }
 });
 
 check('滑過才短暫散開；同時僅一 RAF，安定後完全歸位並停止', () => {
@@ -212,7 +207,7 @@ check('滑過才短暫散開；同時僅一 RAF，安定後完全歸位並停止
   assert.equal(app.pending(), 1);
   app.step(32);
   assert.ok(differs(app.snapshot(), original));
-  assert.deepEqual(app.underlay.map(run => [run.text, run.x, run.y]), app.layout().map(run => [run.text, run.x, run.y]), '粒子移動時底字保持精確對齊');
+  assert.equal(app.sprites.length, original.length, '互動時游標數量不變');
   assert.equal(app.pending(), 1);
   settle(app);
   assert.deepEqual(app.snapshot(), original);
@@ -326,8 +321,8 @@ check('尺寸變更歸位靜止、DPR 上限兩倍；手機／平板／桌面文
     assert.ok(model.snapshot().length > 0);
     assert.ok(model.snapshot().every(point => point.every(Number.isFinite)));
     const runs = model.layout();
-    assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= model.box.width * 0.76 + 0.001);
-    assert.deepEqual(model.underlay.map(run => [run.text, run.x, run.y]), runs.map(run => [run.text, run.x, run.y]));
+    assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= model.box.width * 0.85 + 0.001);
+    assert.ok(model.sprites.every(sprite => sprite.x > 0 && sprite.x < model.box.width && sprite.y > 0 && sprite.y < model.box.height));
   }
   const unicode = boot({ name: '李 小明' });
   assert.equal(unicode.fallback.textContent, '李 小明');
@@ -340,33 +335,52 @@ check('Canvas 不可用或沒有可取樣像素時，保留文字後備且不排
     assert.equal(app.pending(), 0);
     assert.equal(app.panel.classList.contains('is-ready'), false);
     assert.equal(app.fallback.textContent, 'LOUIS LI');
-    assert.equal(app.underlay.length, 0, '後備文字顯示時，不可再疊一份 Canvas 底字');
+    assert.equal(app.sprites.length, 0, '後備文字顯示時，舞台保留為空');
   }
 });
 
-check('署名由同一條時間軸寫入；製作中不能互動，重播會清空畫面', () => {
+check('四游標依同一條時間軸進場、鞠躬、分工及謝幕；重播清空畫面', () => {
   const app = boot({ compact: true, revealed: false, width: 0, height: 0 });
   app.visible(true);
   assert.equal(app.snapshot().length, 0);
-  app.build(0.4);
+  app.build(0.09);
   app.resize(300, 170);
-  const partial = app.snapshot().length;
-  const partialGlyphs = app.underlay.length;
-  assert.ok(partial > 0 && partial < 160);
-  assert.ok(partialGlyphs > 0 && partialGlyphs < 7);
+  const arrival = app.snapshot();
+  assert.equal(arrival.length, 4);
+  assert.equal(new Set(app.sprites.map(sprite => sprite.color)).size, 4);
+  app.build(0.185);
+  const bow = app.snapshot();
+  assert.ok(differs(arrival, bow));
+  assert.ok(bow.every(([, y]) => y > app.box.height * 0.55));
+  assert.ok(app.sprites.every(sprite => sprite.size < 1.2));
+  app.build(0.27);
+  const split = app.snapshot();
+  assert.ok(differs(bow, split));
+  assert.equal(split.length, 4, '分工前只能看見帶隊游標');
+  app.build(0.52);
+  const partial = app.sprites.length;
+  assert.ok(partial > 4 && partial < 200);
+  const partialPose = app.snapshot();
+  app.step(8000);
+  assert.deepEqual(app.snapshot(), partialPose, '播放暫停時不能靠內部時鐘繼續');
   app.pointer('pointerdown', 'touch');
   assert.equal(app.pending(), 0);
   app.resize(390, 220);
-  assert.equal(app.underlay.length, partialGlyphs);
+  assert.equal(app.sprites.filter(sprite => sprite.size > 1).length, 4);
+  app.build(0.9);
+  const endParticles = app.sprites.filter(sprite => sprite.size < 1);
+  assert.equal(app.sprites.filter(sprite => sprite.size > 1).length, 4);
+  assert.ok(app.sprites.filter(sprite => sprite.size > 1).every(sprite => sprite.y < app.box.height * 0.5));
+  app.build(0.985);
+  assert.ok(app.sprites.filter(sprite => sprite.size > 1).every(sprite => sprite.opacity < 0.5));
   app.build(1);
-  assert.ok(app.snapshot().length > partial && app.snapshot().length <= 160);
-  assert.equal(app.underlay.length, 7);
+  assert.deepEqual(app.sprites, endParticles, '謝幕後只保留已組成的姓名游標');
+  assert.ok(app.snapshot().length > partial && app.snapshot().length <= 200);
   app.pointer('pointerdown', 'touch');
   assert.equal(app.pending(), 1);
   app.build(0);
   assert.equal(app.pending(), 0);
   assert.equal(app.snapshot().length, 0);
-  assert.equal(app.underlay.length, 0);
 });
 
 console.log(`\n游標粒子生命週期：${passed}/9 組通過。`);

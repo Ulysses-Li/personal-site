@@ -37,6 +37,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.workbench-site {
+  --workbench-width: clamp(1360px, 76vw, 1760px);
+  --workbench-header-height: 100px;
+}
+
 body:before {
   content: "";
   position: fixed;
@@ -106,7 +111,7 @@ h2 {
 }
 
 .section-shell {
-  width: min(1360px,calc(100% - 96px));
+  width: min(var(--workbench-width, 1360px), calc(100% - 96px));
   margin-inline: auto;
 }
 
@@ -157,9 +162,9 @@ h2 {
 /* 02｜頁首：手機選單維持 44px 以上操作範圍。 */
 
 .site-header {
-  width: min(1360px,calc(100% - 96px));
+  width: min(var(--workbench-width, 1360px), calc(100% - 96px));
   margin: auto;
-  min-height: 100px;
+  min-height: var(--workbench-header-height, 100px);
   display: flex;
   align-items: center;
   gap: 32px;
@@ -223,17 +228,30 @@ h2 {
 /* 03｜主視覺：巨型輪廓字與專案實畫面分層排列，不依賴背景影片。 */
 
 .hero {
+  --hero-top: clamp(62px, calc(10svh - 12px), 118px);
+  --hero-dock-space: 96px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  row-gap: clamp(26px, 4svh, 66px);
+  min-height: calc(100svh - var(--workbench-header-height) - var(--hero-dock-space));
+  padding-block: var(--hero-top) clamp(16px, 5svh, 72px);
+}
+
+/* 輪廓字與雙欄共用座標。超高視窗只分配剩餘空間，不會把大字留在視窗頂端。 */
+.hero-composition {
   position: relative;
-  padding-top: 148px;
+  align-self: center;
   isolation: isolate;
+  container-type: inline-size;
 }
 
 .hero-outline {
   position: absolute;
   z-index: -1;
-  top: 4px;
-  left: -6px;
+  top: calc(8px - var(--hero-top));
+  left: 0;
   font: clamp(100px,20.4vw,300px)/1 var(--display);
+  font-size: min(19.5cqw, 334px);
   letter-spacing: -.025em;
   color: transparent;
   -webkit-text-stroke: 1.5px #8497b066;
@@ -243,8 +261,8 @@ h2 {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 42px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 3.15vw, 72px);
   align-items: center;
 }
 
@@ -263,6 +281,7 @@ h2 {
 .hero-name {
   display: block;
   font: clamp(104px,11.8vw,176px)/.88 var(--display);
+  font-size: min(208px, 24cqw, 20svh);
   letter-spacing: -.035em;
   white-space: nowrap;
 }
@@ -281,12 +300,13 @@ h2 {
 
 #home .hero-copy {
   position: relative;
+  container-type: inline-size;
 }
 
 #home .type-swatches {
   position: absolute;
   top: 30px;
-  right: 44px;
+  right: 8px;
   z-index: 3;
   display: flex;
   align-items: center;
@@ -609,7 +629,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 
 .bench-stage {
   position: relative;
-  height: 370px;
+  height: clamp(246px, min(27vw, 35svh), 500px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -672,7 +692,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 
 .screen-window>img {
   width: 100%;
-  height: 282px;
+  height: clamp(190px, calc(min(27vw, 35svh) - 72px), 412px);
   object-fit: cover;
   object-position: top;
 }
@@ -747,7 +767,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 }
 
 .discipline-strip {
-  margin-top: 68px;
+  margin-top: 0;
   display: flex;
   justify-content: space-between;
   gap: 20px;
@@ -1154,61 +1174,57 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   padding-bottom: 56px;
 }
 
-/* 粒子署名｜完成後保留留白；製作中才顯示靜態工程準線。 */
+/* 粒子署名｜兩段短句共用同一列，游標在下方開放舞台移動及排字。 */
 .particle-panel {
-  margin-bottom: clamp(38px, 6vw, 76px);
-  border-block: 1px solid #263746;
+  margin-bottom: clamp(28px, 4.5vw, 64px);
 }
 
 .particle-panel[hidden] {
   display: none !important;
 }
 
+.signature-message {
+  display: grid;
+  place-items: center;
+  min-block-size: clamp(44px, 6.5vw, 86px);
+  text-align: center;
+}
+
+.signature-message>p {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(.15em);
+  font-size: clamp(1.625rem, 4.45vw, 4.125rem);
+  font-weight: 750;
+  line-height: 1.22;
+  letter-spacing: -.025em;
+  transition: opacity .22s ease-out, transform .22s ease-out;
+}
+
+.signature-thanks {
+  color: var(--blue);
+}
+
+.particle-panel[data-signature-phase="greeting"] .signature-greeting,
+.particle-panel[data-signature-phase="thanks"] .signature-thanks {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+body.is-building:not(.is-playing) .signature-message>p {
+  transition: none;
+}
+
 .particle-stage {
   position: relative;
-  isolation: isolate;
-  height: clamp(246px, 25vw, 326px);
+  height: clamp(166px, 20vw, 280px);
   overflow: hidden;
   touch-action: pan-y;
-  background-image: radial-gradient(ellipse at center, #12304a66, transparent 72%), radial-gradient(#7ddfff1c .7px, transparent .7px);
-  background-size: 100% 100%, 22px 22px;
-}
-
-/* 準線與四角都採絕對定位，不改變畫布尺寸，也不新增持續動畫。 */
-.particle-panel[data-signature] .particle-stage::before,
-.particle-panel[data-signature] .particle-stage::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.particle-panel[data-signature] .particle-stage::before {
-  inset: 16px 24px;
-  background-image: repeating-linear-gradient(to bottom, #7ddfff24 0 2px, transparent 2px 10px), repeating-linear-gradient(to right, #7ddfff24 0 2px, transparent 2px 10px);
-  background-position: center;
-  background-size: 1px 100%, 100% 1px;
-  background-repeat: no-repeat;
-}
-
-.particle-panel[data-signature] .particle-stage::after {
-  --signature-guide: #7ddfff40;
-  inset: clamp(24px, 4vw, 46px) clamp(22px, 5vw, 72px);
-  background-image: linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide));
-  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
-  background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px;
-  background-repeat: no-repeat;
-}
-
-body.is-building [data-signature].is-built:not(.is-signature-revealed) .particle-stage::before,
-body.is-building [data-signature].is-built:not(.is-signature-revealed) .particle-stage::after {
-  opacity: 1;
 }
 
 .particle-stage canvas {
-  position: relative;
-  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -1237,10 +1253,31 @@ body.is-building [data-signature].is-built:not(.is-signature-revealed) .particle
   visibility: visible;
 }
 
+/* 署名時的領航游標比一般圖層游標大，方便追蹤行進路線。 */
+.builder-cursor.is-signature-agent>svg {
+  width: 28px;
+  height: 34px;
+  filter: drop-shadow(0 0 7px currentColor);
+}
+
+.builder-cursor.is-signature-agent>.cursor-label {
+  top: 27px;
+  left: 23px;
+}
+
 @media (max-width: 760px) {
   .particle-stage {
-    height: clamp(170px, 43vw, 220px);
-    background-size: 100% 100%, 18px 18px;
+    height: clamp(144px, 41vw, 190px);
+  }
+
+  .builder-cursor.is-signature-agent>svg {
+    width: 22px;
+    height: 27px;
+  }
+
+  .builder-cursor.is-signature-agent>.cursor-label {
+    top: 22px;
+    left: 18px;
   }
 }
 
@@ -1598,17 +1635,6 @@ body.is-building #motion-skip {
 }
 /* 09｜平板與手機：縮小演出、保留大字與可操作空間。 */
 
-@media (min-width:1600px) {
-
-  .hero-outline {
-    font-size: 300px;
-  }
-
-  .hero-name {
-    font-size: 176px;
-  }
-}
-
 @media (max-width:1100px) {
 
   .section-shell,.site-header {
@@ -1623,16 +1649,8 @@ body.is-building #motion-skip {
     gap: 20px;
   }
 
-  .hero {
-    padding-top: 130px;
-  }
-
   .hero-grid {
     gap: 28px;
-  }
-
-  .hero-name {
-    font-size: 11.9vw;
   }
 
   .hero-statement {
@@ -1641,14 +1659,6 @@ body.is-building #motion-skip {
 
   .hero-statement br {
     display: block;
-  }
-
-  .bench-stage {
-    height: 335px;
-  }
-
-  .screen-window>img {
-    height: 230px;
   }
 
   .bench-sticker {
@@ -1692,6 +1702,56 @@ body.is-building #motion-skip {
 
   .project-meta>span {
     max-width: 75%;
+  }
+}
+
+/* 低視窗先安排閱讀內容，讓姓名、試色與專案畫面遠離底部固定控制列。 */
+@media (min-width:761px) and (max-height:820px) {
+  .workbench-site {
+    --workbench-header-height: 78px;
+  }
+
+  .hero {
+    --hero-top: clamp(36px, 6svh, 54px);
+    row-gap: 20px;
+    padding-bottom: 16px;
+  }
+
+  .hero-copy>.eyebrow {
+    margin-bottom: 16px;
+  }
+
+  .greeting {
+    margin-bottom: 9px;
+  }
+
+  .hero-name {
+    font-size: min(208px, 24cqw, 18svh);
+  }
+
+  .hero-statement {
+    margin-top: 17px;
+  }
+
+  .hero-description {
+    margin-top: 13px;
+    line-height: 1.7;
+  }
+
+  .hero-actions {
+    margin-top: 19px;
+  }
+
+  .author {
+    margin-top: 21px;
+  }
+
+  .workbench {
+    padding-top: 17px;
+  }
+
+  .discipline-strip {
+    padding-block: 12px;
   }
 }
 
@@ -1784,13 +1844,16 @@ body.is-building #motion-skip {
   }
 
   .hero {
-    padding-top: 98px;
+    --hero-top: 76px;
+    display: block;
+    min-height: 0;
+    padding-block: var(--hero-top) 0;
   }
 
   .hero-outline {
     font-size: 20.9vw;
-    top: 15px;
-    left: -2px;
+    font-size: min(19.5cqw, 166px);
+    top: calc(15px - var(--hero-top));
     -webkit-text-stroke-color: #8ba8c44d;
   }
 
@@ -1810,7 +1873,8 @@ body.is-building #motion-skip {
   }
 
   .hero-name {
-    font-size: clamp(96px,22.7vw,166px);
+    font-size: clamp(66px,22.7vw,166px);
+    font-size: min(24cqw, 166px);
     letter-spacing: -.025em;
   }
 
@@ -2179,6 +2243,30 @@ body.is-building #motion-skip {
   }
 }
 
+@media (max-width:760px) and (max-height:660px) {
+  .hero-copy>.eyebrow {
+    margin-bottom: 15px;
+  }
+
+  .greeting {
+    margin-bottom: 10px;
+  }
+
+  .hero-statement {
+    margin-top: 16px;
+    line-height: 1.4;
+  }
+
+  .hero-description {
+    margin-top: 14px;
+    line-height: 1.65;
+  }
+
+  .hero-actions {
+    margin-top: 18px;
+  }
+}
+
 @media (max-width:380px) {
 
   /* 窄手機的完整中文入口改為兩列，避免四字標籤被拆開。 */
@@ -2198,10 +2286,6 @@ body.is-building #motion-skip {
   .original-link {
     font-size: .875rem;
     padding: 7px 8px;
-  }
-
-  .hero-name {
-    font-size: 22vw;
   }
 
   .hero-statement {

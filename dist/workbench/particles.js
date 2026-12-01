@@ -1,7 +1,7 @@
 /*
- * 個人游標粒子｜Canvas 2D，固定姓名取樣與短暫互動。
- * 01 品牌與畫布  02 姓名座標  03 靜態繪圖與短動畫  04 操作與生命週期。
- * 依組裝時間軸寫入姓名；完成後只在滑過／輕點時散開歸位。
+ * 個人游標粒子｜Canvas 2D，由四個游標合力排成姓名。
+ * 01 品牌與畫布  02 姓名取樣  03 進場、分工與謝幕  04 操作與生命週期。
+ * 全程由組裝進度驅動；完成後只在滑過／輕點時散開歸位。
  */
 (() => {
   'use strict';
@@ -20,11 +20,24 @@
   const compact = window.matchMedia('(max-width:760px)');
   const COLORS = ['#7ddfff', '#d3f690', '#cab0ff', '#ffbc8b', '#8ce2c5', '#eaa4d3'];
   const cursor = new Path2D('M-3-5V6L0 3L2 8L4 7L2 2H6Z');
+  const CREW = [
+    { color: COLORS[0], entryX: 0.06, entryY: 0.24, sweep: -1 },
+    { color: COLORS[1], entryX: 0.23, entryY: 0.91, sweep: 1 },
+    { color: COLORS[2], entryX: 0.79, entryY: 0.12, sweep: -1 },
+    { color: COLORS[3], entryX: 0.94, entryY: 0.81, sweep: 1 }
+  ];
+  const WORK_START = 0.29;
+  const WORK_END = 0.82;
+  const unit = value => Math.max(0, Math.min(1, value));
+  const mix = (start, end, progress) => start + (end - start) * progress;
+  const smooth = value => value * value * (3 - 2 * value);
+  const phase = (value, start, end) => unit((value - start) / (end - start));
   const pointer = { x: 0, y: 0, until: 0 };
   let width = 0;
   let height = 0;
   let particles = [];
   let nameLayout = null;
+  let particleSize = 0.5;
   let buildProgress = 0;
   let frame = 0;
   let previousTime = 0;
@@ -33,7 +46,7 @@
   let assemblyBusy = document.body.classList.contains('is-building');
   panel.dataset.shape = 'name';
 
-  // 02｜以實際字寬排版：拉丁字距 0.1em、單字間隔 0.55em，總寬不超過舞台 74%。
+  // 02｜手機增加姓名占寬，拉丁字距 0.1em、單字間隔 0.55em，避免游標擠到相鄰字。
   function layoutName(ink) {
     const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
     const words = name.split(' ').map(word => {
@@ -64,21 +77,12 @@
     let size = height * 0.62;
     let layout = measure(size);
     if (!Number.isFinite(layout.width) || layout.width <= 0) return null;
-    size *= Math.min(1, width * 0.74 / layout.width);
+    size *= Math.min(1, width * (compact.matches ? 0.85 : 0.78) / layout.width);
     layout = measure(size);
     const left = (width - layout.width) / 2;
     const baseline = (height + layout.ascent - layout.descent) / 2;
     return { left, width: layout.width, font: font(size), runs: layout.runs.map(run => ({ text: run.text, x: left + run.x, y: baseline })) };
   }
-  function paintName(ink, color) {
-    if (!nameLayout) return;
-    ink.font = nameLayout.font;
-    ink.textAlign = 'left';
-    ink.textBaseline = 'alphabetic';
-    ink.fillStyle = color;
-    nameLayout.runs.forEach(run => ink.fillText(run.text, run.x, run.y));
-  }
-
   function sampleName(budget) {
     const sample = document.createElement('canvas');
     sample.width = width;
@@ -86,8 +90,12 @@
     const ink = sample.getContext('2d', { willReadFrequently: true });
     nameLayout = ink ? layoutName(ink) : null;
     if (!nameLayout) return [];
-    // 同一份 layout 同時用於白色取樣與主畫布底字，避免兩層字距或基準線不一致。
-    paintName(ink, '#fff');
+    // 文字只畫到未插入網頁的取樣畫布。舞台畫布始終只畫游標。
+    ink.font = nameLayout.font;
+    ink.textAlign = 'left';
+    ink.textBaseline = 'alphabetic';
+    ink.fillStyle = '#fff';
+    nameLayout.runs.forEach(run => ink.fillText(run.text, run.x, run.y));
     const pixels = ink.getImageData(0, 0, width, height).data;
     let area = 0;
     for (let y = 0; y < height; y += 2) {
@@ -95,7 +103,8 @@
         if (pixels[(y * width + x) * 4 + 3] > 128) area += 4;
       }
     }
-    const spacing = Math.max(compact.matches ? 3.5 : 4.5, Math.sqrt(area / budget));
+    const spacing = Math.max(compact.matches ? 4.6 : 6.4, Math.sqrt(area / budget));
+    particleSize = Math.min(compact.matches ? 0.59 : 0.94, spacing * 0.092);
     const points = [];
     for (let y = spacing / 2, row = 0; y < height; y += spacing, row++) {
       for (let x = spacing / 2 + (row % 2) * spacing / 2; x < width; x += spacing) {
@@ -119,21 +128,79 @@
     height = nextHeight;
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
-    const budget = compact.matches ? 160 : 440;
+    const budget = compact.matches ? 200 : 460;
     const points = sampleName(budget);
-    particles = points.map((point, index) => ({
-      x: point.x, y: point.y,
-      targetX: point.x, targetY: point.y,
-      velocityX: 0, velocityY: 0,
-      color: COLORS[index % COLORS.length]
-    }));
+    particles = points.map((point, index) => {
+      const column = unit((point.x - nameLayout.left) / nameLayout.width) * CREW.length;
+      const worker = Math.min(CREW.length - 1, Math.floor(column));
+      return { x: point.x, y: point.y, targetX: point.x, targetY: point.y, velocityX: 0, velocityY: 0, worker, offset: column - worker, color: COLORS[index % COLORS.length] };
+    });
     if (particles.length) panel.classList.add('is-ready');
     else panel.classList.remove('is-ready');
     draw();
     updateState();
   }
 
-  // 03｜組裝時計算寫入邊界。完成後只在互動期間畫新一幀，安定即停止排程。
+  // 03｜同一進度驅動進場、鞠躬、四區分工與謝幕，能暫停和重播。
+  function paintCursor(density, x, y, size, color, opacity = 1, angle = 0) {
+    const scale = density * size;
+    const cosine = Math.cos(angle) * scale;
+    const sine = Math.sin(angle) * scale;
+    context.setTransform(cosine, sine, -sine, cosine, x * density, y * density);
+    context.globalAlpha = opacity;
+    context.fillStyle = color;
+    context.fill(cursor);
+    context.stroke(cursor);
+  }
+  function drawCrew(density, work) {
+    const centerIndex = (CREW.length - 1) / 2;
+    const centerGap = Math.min(36, width * 0.079);
+    const range = nameLayout.width / CREW.length;
+    const waveHeight = Math.min(34, height * 0.12);
+    CREW.forEach((agent, index) => {
+      const position = index - centerIndex;
+      const bowX = width / 2 + position * centerGap;
+      const bowY = height * 0.57 + Math.abs(position) * waveHeight * 0.22;
+      const startX = nameLayout.left + index * range;
+      const traceY = height / 2 + agent.sweep * waveHeight * 0.46;
+      const finishY = height / 2 + agent.sweep * waveHeight * 0.7;
+      const thanksY = height * 0.25 + Math.abs(position) * waveHeight * 0.28;
+      let x, y, rotation = 0, opacity = 1, bow = 0;
+      const p = buildProgress;
+      if (p < 0.15) {
+        const arrival = smooth(phase(p, index * 0.009, 0.15));
+        opacity = unit(arrival * 3.7);
+        x = mix(width * agent.entryX, bowX, arrival);
+        y = mix(height * agent.entryY, bowY, arrival) - Math.sin(arrival * Math.PI) * waveHeight;
+        rotation = -Math.sign(position) * (1 - arrival) * 0.44;
+      } else if (p < 0.22) {
+        bow = Math.sin(phase(p, 0.15, 0.22) * Math.PI);
+        x = bowX;
+        y = bowY;
+      } else if (p < WORK_START) {
+        const split = smooth(phase(p, 0.22, WORK_START));
+        x = mix(bowX, startX, split);
+        y = mix(bowY, traceY, split) - Math.sin(split * Math.PI) * waveHeight * 1.15;
+      } else if (p < WORK_END) {
+        const progress = work[index];
+        x = startX + progress * range;
+        y = mix(traceY, finishY, progress) + Math.sin(progress * Math.PI * 2) * waveHeight * agent.sweep;
+        rotation = Math.sin(progress * Math.PI * 2) * 0.22;
+      } else if (p < 0.92) {
+        const regroup = smooth(phase(p, WORK_END, 0.92));
+        x = mix(startX + range, bowX, regroup);
+        y = mix(finishY, thanksY, regroup) - Math.sin(regroup * Math.PI) * waveHeight;
+      } else {
+        const leave = smooth(phase(p, 0.96, 1));
+        bow = Math.sin(phase(p, 0.92, 0.96) * Math.PI);
+        x = mix(bowX, width * agent.entryX, leave);
+        y = thanksY - waveHeight * leave * 1.3;
+        opacity = 1 - leave;
+      }
+      paintCursor(density, x, y + bow * waveHeight * 0.48, (compact.matches ? 1.37 : 2.18) * (1 - bow * 0.19), agent.color, opacity, rotation + bow * 0.42);
+    });
+  }
+
   function draw() {
     if (!width || !height) return;
     const density = canvas.width / width;
@@ -142,33 +209,22 @@
     if (buildProgress === 0 || !particles.length) return;
 
     const assembling = buildProgress < 1;
-    const front = nameLayout.left + nameLayout.width * buildProgress;
-    const lead = Math.min(width * 0.08, 46);
-    if (assembling) {
-      context.save();
-      context.beginPath();
-      context.rect(0, 0, front, height);
-      context.clip();
+    const work = CREW.map((_, index) => phase(buildProgress, WORK_START + index * 0.035, WORK_END));
+    context.lineWidth = 0.85;
+    context.strokeStyle = '#f1f5fae0';
+    if (buildProgress >= WORK_START) {
+      for (const particle of particles) {
+        // 四位游標相差少許時間寫入各自的一段。只有游標附近的少量粒子先移入。
+        const progress = work[particle.worker];
+        if (progress <= 0) continue;
+        const travel = unit((particle.offset - progress) / 0.13);
+        if (travel >= 1) continue;
+        const x = particle.x + travel * Math.min(width * 0.032, 14);
+        const y = particle.y + travel * (particle.targetY - height / 2) * 0.75;
+        paintCursor(density, x, y, particleSize, particle.color, 1 - travel);
+      }
     }
-    // 低亮度的實心底字保持可讀，即使粒子暫時被推開也不會失去姓名輪廓。
-    paintName(context, '#578a9e');
-    if (assembling) context.restore();
-
-    context.lineWidth = 0.65;
-    context.strokeStyle = '#f1f5fac0';
-    const size = compact.matches ? 0.38 : 0.5;
-    for (const particle of particles) {
-      // 只顯示已就位與最前方一小列粒子，避免整個姓名提早浮現。
-      const travel = assembling ? Math.max(0, (particle.targetX - front) / lead) : 0;
-      if (travel >= 1) continue;
-      context.globalAlpha = 1 - travel;
-      const x = particle.x + travel * lead * 0.4;
-      const y = particle.y + travel * (particle.targetY - height / 2) * 0.35;
-      context.setTransform(density * size, 0, 0, density * size, x * density, y * density);
-      context.fillStyle = particle.color;
-      context.fill(cursor);
-      context.stroke(cursor);
-    }
+    if (assembling) drawCrew(density, work);
     context.globalAlpha = 1;
   }
   function available() {

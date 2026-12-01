@@ -15,18 +15,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="workbench/styles.css?v=2.5.0">
+  <link rel="stylesheet" href="workbench/styles.css?v=2.6.0">
   <link rel="stylesheet" href="workbench/arrival.css?v=2.2.0">
   <script src="data/site.js" defer></script>
-  <script src="data/header.js?v=2.5.0" defer></script>
-  <script src="data/footer.js?v=2.5.0" defer></script>
-  <script src="data/version.js?v=2.5.0" defer></script>
+  <script src="data/header.js?v=2.6.0" defer></script>
+  <script src="data/footer.js?v=2.6.0" defer></script>
+  <script src="data/version.js?v=2.6.0" defer></script>
   <script src="content.js" defer></script>
   <script src="components/shared.js" defer></script>
-  <script src="components/workbench-shell.js?v=2.5.0" defer></script>
+  <script src="components/workbench-shell.js?v=2.6.0" defer></script>
   <script src="workbench/content.js" defer></script>
-  <script src="workbench/motion.js?v=2.5.0" defer></script>
-  <script src="workbench/particles.js?v=2.5.0" defer></script>
+  <script src="workbench/motion.js?v=2.6.0" defer></script>
+  <script src="workbench/particles.js?v=2.6.0" defer></script>
 </head>
 <body class="workbench-site">
   <!-- 進站準備｜由 JavaScript showModal 開啟；無 JavaScript 時保持原生關閉。 -->
@@ -78,27 +78,29 @@
   <main id="main" tabindex="-1">
     <!-- 03｜首頁：輪廓大字、本人介紹與真實專案畫面。 -->
     <section id="home" class="hero section-shell" data-build-group="hero" aria-labelledby="hero-name">
-      <div class="hero-outline" aria-hidden="true" data-build>ENGINEER.</div>
-      <div class="hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow" data-build>ENGINEERING MEETS DIGITAL</p>
-          <h1 id="hero-name" data-build><span class="greeting">Hi, I'm</span><span class="hero-name">LOUIS LI<span>.</span></span></h1>
-          <div id="type-swatches" class="type-swatches" aria-hidden="true" hidden><i data-tone="violet"></i><i data-tone="mint"></i><i data-tone="cyan"></i></div>
-          <h2 class="hero-statement" data-build>懂加工，<br>也把想法做出來。</h2>
-          <p class="hero-description" data-build>把現場經驗、刀具應用與數位工具串起來。<br>讓複雜的技術，變成下一步用得上的方法。</p>
-          <div class="hero-actions" data-build><a class="button primary" href="#work">看看我的作品</a><button class="button secondary" type="button" data-action="play">看它組裝起來<span class="play-mark" aria-hidden="true">▷</span></button></div>
-          <div class="author" data-build><img src="assets/portrait.jpeg" width="46" height="46" alt="Louis Li"><span><strong data-profile="name">Louis Li</strong><small data-profile="role">產品管理部工程師</small></span><span class="author-rule"></span><span class="mono author-note">KEEP MAKING.<br>KEEP LEARNING.</span></div>
-        </div>
-        <figure class="workbench" data-build>
-          <div class="bench-top"><span class="mono">CURRENT WORKBENCH</span><span class="bench-state">持續開發中</span></div>
-          <div class="bench-stage">
-            <svg class="bench-drawing" viewBox="0 0 620 480" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1"><path d="M40 110H580M40 360H580M95 40V430M525 40V430" stroke-dasharray="3 7"/><path d="M80 315 300 190 550 315 335 445Z"/><path d="M80 315V342L335 470 550 340V315M335 445V470"/><ellipse cx="315" cy="320" rx="66" ry="36"/><path d="M315 84V246M289 84V222L315 246 342 222V84"/><path d="M288 122 342 104M289 157 342 138M289 190 342 171"/><path d="M65 62H113M89 38V86M504 416H552M528 392V440"/></g></svg>
-            <div class="screen-window"><div class="screen-chrome"><span class="window-dots"><i></i><i></i><i></i></span><span>NINE9 / SUPPORT CENTER</span><span class="screen-live">WEB</span></div><img src="assets/support-center-nc.png" width="1280" height="900" alt="Nine9 螺紋銑削工具的參數與雙視圖介面"></div>
-            <span class="bench-sticker mono">CNC × WEB<span>把兩個世界，接在一起。</span></span>
-            <span class="coordinate mono">X 128.0<br>Y 064.0<br>Z + IDEAS</span>
+      <div class="hero-composition">
+        <div class="hero-outline" aria-hidden="true" data-build>ENGINEER.</div>
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow" data-build>ENGINEERING MEETS DIGITAL</p>
+            <h1 id="hero-name" data-build><span class="greeting">Hi, I'm</span><span class="hero-name">LOUIS LI<span>.</span></span></h1>
+            <div id="type-swatches" class="type-swatches" aria-hidden="true" hidden><i data-tone="violet"></i><i data-tone="mint"></i><i data-tone="cyan"></i></div>
+            <h2 class="hero-statement" data-build>懂加工，<br>也把想法做出來。</h2>
+            <p class="hero-description" data-build>把現場經驗、刀具應用與數位工具串起來。<br>讓複雜的技術，變成下一步用得上的方法。</p>
+            <div class="hero-actions" data-build><a class="button primary" href="#work">看看我的作品</a><button class="button secondary" type="button" data-action="play">看它組裝起來<span class="play-mark" aria-hidden="true">▷</span></button></div>
+            <div class="author" data-build><img src="assets/portrait.jpeg" width="46" height="46" alt="Louis Li"><span><strong data-profile="name">Louis Li</strong><small data-profile="role">產品管理部工程師</small></span><span class="author-rule"></span><span class="mono author-note">KEEP MAKING.<br>KEEP LEARNING.</span></div>
           </div>
-          <figcaption><div><span class="eyebrow">FEATURED PROJECT</span><strong>Nine9 Support Center</strong></div><a href="library.html#work/support-center" aria-label="閱讀 Nine9 Support Center 專案">閱讀專案<span class="link-square" aria-hidden="true">＋</span></a></figcaption>
-        </figure>
+          <figure class="workbench" data-build>
+            <div class="bench-top"><span class="mono">CURRENT WORKBENCH</span><span class="bench-state">持續開發中</span></div>
+            <div class="bench-stage">
+              <svg class="bench-drawing" viewBox="0 0 620 480" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1"><path d="M40 110H580M40 360H580M95 40V430M525 40V430" stroke-dasharray="3 7"/><path d="M80 315 300 190 550 315 335 445Z"/><path d="M80 315V342L335 470 550 340V315M335 445V470"/><ellipse cx="315" cy="320" rx="66" ry="36"/><path d="M315 84V246M289 84V222L315 246 342 222V84"/><path d="M288 122 342 104M289 157 342 138M289 190 342 171"/><path d="M65 62H113M89 38V86M504 416H552M528 392V440"/></g></svg>
+              <div class="screen-window"><div class="screen-chrome"><span class="window-dots"><i></i><i></i><i></i></span><span>NINE9 / SUPPORT CENTER</span><span class="screen-live">WEB</span></div><img src="assets/support-center-nc.png" width="1280" height="900" alt="Nine9 螺紋銑削工具的參數與雙視圖介面"></div>
+              <span class="bench-sticker mono">CNC × WEB<span>把兩個世界，接在一起。</span></span>
+              <span class="coordinate mono">X 128.0<br>Y 064.0<br>Z + IDEAS</span>
+            </div>
+            <figcaption><div><span class="eyebrow">FEATURED PROJECT</span><strong>Nine9 Support Center</strong></div><a href="library.html#work/support-center" aria-label="閱讀 Nine9 Support Center 專案">閱讀專案<span class="link-square" aria-hidden="true">＋</span></a></figcaption>
+          </figure>
+        </div>
       </div>
       <div class="discipline-strip" data-build><span>CNC / CAM</span><span>TOOL APPLICATION</span><span>WEB DEVELOPMENT</span><span>AI WORKFLOW</span></div>
     </section>
@@ -129,6 +131,10 @@
     <!-- 08｜聯絡與頁尾：沿用主站個人資料，預覽可隨時回原版。 -->
     <section id="contact" class="contact section-shell section-gap" data-build-group="contact" aria-labelledby="contact-title">
       <div class="particle-panel" data-build data-signature aria-hidden="true" hidden>
+        <div class="signature-message">
+          <p class="signature-greeting">你好，我是 Louis。</p>
+          <p class="signature-thanks">謝謝觀看！</p>
+        </div>
         <div class="particle-stage"><canvas id="identity-particles" aria-hidden="true"></canvas><span class="particle-fallback">LOUIS LI</span></div>
       </div>
       <p class="eyebrow" data-build>LET'S MAKE SOMETHING USEFUL.</p>
