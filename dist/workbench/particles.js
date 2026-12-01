@@ -16,15 +16,14 @@
   if (!stage || !context) return;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compact = window.matchMedia('(max-width:760px)');
-  const name = (window.SITE_SETTINGS?.profile?.name || 'Louis Li').trim().toUpperCase() || 'LOUIS LI';
-  // 僅在連續拉丁字母間加極細空白；原有單字間距與後備姓名保持不變。
-  const lettering = name.replace(/[A-Z]+/g, word => [...word].join('\u200a'));
+  const name = (window.SITE_SETTINGS?.profile?.name || 'Louis Li').trim().replace(/\s+/gu, ' ').toUpperCase() || 'LOUIS LI';
   const COLORS = ['#7ddfff', '#d3f690', '#cab0ff', '#ffbc8b', '#8ce2c5', '#eaa4d3'];
   const cursor = new Path2D('M-3-5V6L0 3L2 8L4 7L2 2H6Z');
   const pointer = { x: 0, y: 0, until: 0 };
   let width = 0;
   let height = 0;
   let particles = [];
+  let nameLayout = null;
   let frame = 0;
   let previousTime = 0;
   let motionUntil = 0;
@@ -33,26 +32,61 @@
   if (fallback) fallback.textContent = name;
   panel.dataset.shape = 'name';
 
-  // 02｜文字寬最多為舞台的 74%；較疏的取樣保留清楚筆畫與四周留白。
+  // 02｜以實際字寬排版：拉丁字距 0.1em、單字間隔 0.55em，總寬不超過舞台 74%。
+  function layoutName(ink) {
+    const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+    const words = name.split(' ').map(word => {
+      // 非拉丁詞保持整段繪製，保留中文、阿拉伯文等的字型回退與連字塑形。
+      if (!/^[\p{Script=Latin}\p{Mark}]+$/u.test(word)) return [word];
+      return segmenter ? [...segmenter.segment(word)].map(part => part.segment) : Array.from(word);
+    });
+    const font = size => `700 ${size}px Arial, system-ui, "Microsoft JhengHei", sans-serif`;
+    function measure(size) {
+      ink.font = font(size);
+      const runs = [];
+      let advance = 0;
+      let ascent = 0;
+      let descent = 0;
+      for (let wordIndex = 0; wordIndex < words.length; wordIndex++) {
+        if (wordIndex) advance += size * 0.55;
+        words[wordIndex].forEach((text, index) => {
+          if (index) advance += size * 0.1;
+          const metrics = ink.measureText(text);
+          runs.push({ text, x: advance });
+          advance += metrics.width;
+          ascent = Math.max(ascent, metrics.actualBoundingBoxAscent || size * 0.75);
+          descent = Math.max(descent, metrics.actualBoundingBoxDescent || 0);
+        });
+      }
+      return { runs, width: advance, ascent, descent };
+    }
+    let size = height * 0.62;
+    let layout = measure(size);
+    if (!Number.isFinite(layout.width) || layout.width <= 0) return null;
+    size *= Math.min(1, width * 0.74 / layout.width);
+    layout = measure(size);
+    const left = (width - layout.width) / 2;
+    const baseline = (height + layout.ascent - layout.descent) / 2;
+    return { font: font(size), runs: layout.runs.map(run => ({ text: run.text, x: left + run.x, y: baseline })) };
+  }
+  function paintName(ink, color) {
+    if (!nameLayout) return;
+    ink.font = nameLayout.font;
+    ink.textAlign = 'left';
+    ink.textBaseline = 'alphabetic';
+    ink.fillStyle = color;
+    nameLayout.runs.forEach(run => ink.fillText(run.text, run.x, run.y));
+  }
+
   function sampleName(budget) {
     const sample = document.createElement('canvas');
     sample.width = width;
     sample.height = height;
     const ink = sample.getContext('2d', { willReadFrequently: true });
-    if (!ink) return [];
-    let fontSize = height * 0.64;
-    const font = size => `900 ${size}px Impact, "Arial Narrow", "Microsoft JhengHei", sans-serif`;
-    ink.font = font(fontSize);
-    const measured = ink.measureText(lettering).width;
-    if (!Number.isFinite(measured) || measured <= 0) return [];
-    fontSize *= Math.min(1, width * 0.74 / measured);
-    ink.font = font(fontSize);
-    ink.textAlign = 'center';
-    ink.fillStyle = '#fff';
-    const metrics = ink.measureText(lettering);
-    const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.75;
-    const descent = metrics.actualBoundingBoxDescent || 0;
-    ink.fillText(lettering, width / 2, (height + ascent - descent) / 2);
+    nameLayout = ink ? layoutName(ink) : null;
+    if (!nameLayout) return [];
+    // 同一份 layout 同時用於白色取樣與主畫布底字，避免兩層字距或基準線不一致。
+    paintName(ink, '#fff');
     const pixels = ink.getImageData(0, 0, width, height).data;
     let area = 0;
     for (let y = 0; y < height; y += 2) {
@@ -104,6 +138,8 @@
     const density = canvas.width / width;
     context.setTransform(density, 0, 0, density, 0, 0);
     context.clearRect(0, 0, width, height);
+    // 低亮度的實心底字保持可讀，即使粒子暫時被推開也不會失去姓名輪廓。
+    if (particles.length) paintName(context, '#49778b');
     context.lineWidth = 0.65;
     context.strokeStyle = '#f1f5fac0';
     const size = compact.matches ? 0.38 : 0.5;

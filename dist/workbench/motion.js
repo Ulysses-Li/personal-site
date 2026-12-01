@@ -38,9 +38,14 @@
   const progressbar = document.querySelector('.progress-track');
   const count = document.querySelector('#layer-count');
   const arrival = document.querySelector('#arrival-dialog');
+  const hero = document.querySelector('#home');
+  const swatches = document.querySelector('#type-swatches');
+  const typeColors = [...(swatches?.querySelectorAll('[data-tone]') ?? [])];
+  // 每顆色票留有可辨識的停留時間，與組裝、暫停及倍速共用時鐘。
+  const typeTiming = { move: 200, step: 500, settle: 220 };
   let agents = [], tasks = [], sections = [], totalTime = 0, elapsed = 0, previousTime = 0;
   let state = 'ready', speed = 1, follow = true, raf = 0, lastPercent = -1;
-  let currentSection = null, followMotion = null;
+  let currentSection = null, followMotion = null, typeReview = null;
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   const ease = value => 1 - Math.pow(1 - clamp(value), 3);
 
@@ -60,7 +65,7 @@
       label.className = 'frame-label';
       frame.append(label);
       stage.append(frame, cursor);
-      return { cursor, frame, label, x: innerWidth * (.16 + index * .12), y: innerHeight * (.3 + index % 3 * .14), job: null, from: null };
+      return { role: item.label, cursor, frame, label, x: innerWidth * (.16 + index * .12), y: innerHeight * (.3 + index % 3 * .14), job: null, from: null };
     });
   }
 
@@ -69,6 +74,8 @@
   function plan() {
     tasks = [];
     sections = [];
+    typeReview = null;
+    const typographer = agents.find(agent => agent.role === 'type');
     let offset = 0;
     const stagger = Math.ceil(CONFIG.duration / agents.length) + 25;
     for (const group of groups) {
@@ -83,9 +90,11 @@
       const heading = headingId ? document.getElementById(headingId) : null;
       // 首頁的輪廓字與段落眉題是裝飾／導讀，定位優先採真正標題或實質內容。
       const anchor = heading || items.find(element => !element.matches('.hero-outline, .eyebrow')) || group;
-      sections.push({ group, anchor, start: offset, contentStart, buildEnd, end: buildEnd + reading });
+      const typeDuration = group === hero && typographer && typeColors.length ? typeColors.length * typeTiming.step + typeTiming.settle : 0;
+      if (typeDuration) typeReview = { start: buildEnd, end: buildEnd + typeDuration, agent: typographer, from: null, picked: -1 };
+      sections.push({ group, anchor, start: offset, contentStart, buildEnd, end: buildEnd + typeDuration + reading });
       items.forEach((element, index) => tasks.push({ element, group, start: contentStart + index * stagger, end: contentStart + index * stagger + CONFIG.duration, agent: index % agents.length, built: false }));
-      offset = buildEnd + reading;
+      offset = buildEnd + typeDuration + reading;
     }
     totalTime = sections.at(-1)?.end ?? 0;
   }
@@ -166,6 +175,49 @@
     agent.frame.style.height = `${Math.max(0, box.height * draw).toFixed(2)}px`;
     agent.label.textContent = `${Math.round(box.width)} × ${Math.round(box.height)}`;
   }
+  function clearTypeReview() {
+    if (swatches) swatches.hidden = true;
+    if (hero) delete hero.dataset.typeTone;
+    typeColors.forEach(color => color.classList.remove('is-active'));
+  }
+  function swatchPosition(color) {
+    const box = color.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+  function updateTypeReview() {
+    if (!typeReview || elapsed < typeReview.start || elapsed >= typeReview.end) {
+      if (swatches && !swatches.hidden) clearTypeReview();
+      return null;
+    }
+    const { agent } = typeReview;
+    if (swatches.hidden) {
+      typeReview.from = { x: agent.x, y: agent.y };
+      swatches.hidden = false;
+    }
+
+    const local = elapsed - typeReview.start;
+    const last = typeColors.length - 1;
+    const index = Math.min(last, Math.floor(local / typeTiming.step));
+    const selected = Math.min(last, Math.floor((local - typeTiming.move) / typeTiming.step));
+    if (selected >= 0 && selected !== typeReview.picked) {
+      typeReview.picked = selected;
+      hero.dataset.typeTone = typeColors[selected].dataset.tone;
+      typeColors.forEach((color, i) => color.classList.toggle('is-active', i === selected));
+    }
+
+    // 色票隨不同寬度重排。每幀取當下的座標，游標不會指到前一次的版面。
+    const start = index === 0 ? typeReview.from : swatchPosition(typeColors[index - 1]);
+    const target = swatchPosition(typeColors[index]);
+    const p = ease((local - index * typeTiming.step) / typeTiming.move);
+    agent.x = start.x + (target.x - start.x) * p;
+    agent.y = start.y + (target.y - start.y) * p - Math.sin(p * Math.PI) * 14;
+    const box = swatches.getBoundingClientRect();
+    agent.cursor.classList.toggle('is-active', box.bottom > 0 && box.top < innerHeight);
+    agent.cursor.style.transform = `translate3d(${agent.x.toFixed(2)}px,${agent.y.toFixed(2)}px,0)`;
+    agent.frame.classList.remove('is-active');
+    agent.job = null;
+    return agent;
+  }
   function tick(time) {
     if (state !== 'playing') return;
     // 按實際時間前進，低更新率視窗也維持指定速度；回到分頁時由 pause/resume 重設時鐘。
@@ -193,7 +245,10 @@
         task.element.style.removeProperty('opacity');
       }
     }
-    agents.forEach((agent, index) => moveAgent(agent, tasks.find(task => task.agent === index && elapsed >= task.start && elapsed <= task.end), elapsed));
+    const colorAgent = updateTypeReview();
+    agents.forEach((agent, index) => {
+      if (agent !== colorAgent) moveAgent(agent, tasks.find(task => task.agent === index && elapsed >= task.start && elapsed <= task.end), elapsed);
+    });
     updateProgress();
     if (elapsed >= totalTime) { finish(); return; }
     raf = requestAnimationFrame(tick);
@@ -203,6 +258,7 @@
   function start() {
     if (media.matches || arrival?.open) return;
     cancelAnimationFrame(raf);
+    clearTypeReview();
     createAgents();
     plan();
     elapsed = 0;
@@ -240,6 +296,7 @@
     const focusWasOnSkip = document.activeElement === skip;
     cancelAnimationFrame(raf);
     state = 'finished';
+    clearTypeReview();
     followMotion = null;
     elapsed = totalTime;
     document.body.classList.remove('is-building', 'is-playing');

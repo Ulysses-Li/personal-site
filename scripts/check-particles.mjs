@@ -24,7 +24,7 @@ function element() {
   };
 }
 
-function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, width = compact ? 340 : 800, height = compact ? 190 : 300 } = {}) {
+function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
   let now = 0;
   let nextFrame = 0;
   const scheduled = new Map();
@@ -38,12 +38,15 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   stage.getBoundingClientRect = () => ({ ...box });
   const positions = [];
   const lettering = [];
+  const layouts = [];
+  const underlay = [];
   const queries = [];
   let draws = 0;
   let transform;
   const context = {
     setTransform(...values) { transform = values; },
-    clearRect() { positions.length = 0; draws++; },
+    clearRect() { positions.length = 0; underlay.length = 0; draws++; },
+    fillText(text, x, y) { underlay.push({ text, x, y, font: this.font, color: this.fillStyle }); },
     fill() { positions.push([transform[4], transform[5]]); },
     stroke() {}
   };
@@ -59,7 +62,8 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   document.createElement = name => {
     assert.equal(name, 'canvas');
     const sample = { width: 0, height: 0 };
-    let rendered = null;
+    const rendered = [];
+    layouts.push(rendered);
     const ink = {
       font: '',
       measureText(text) {
@@ -69,17 +73,21 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
       },
       fillText(text, x, y) {
         const metrics = this.measureText(text);
-        rendered = { text, x, y, width: metrics.width, ascent: metrics.actualBoundingBoxAscent, descent: metrics.actualBoundingBoxDescent };
-        lettering.push({ ...rendered, stageWidth: sample.width, stageHeight: sample.height });
+        const glyph = { text, x, y, width: metrics.width, ascent: metrics.actualBoundingBoxAscent, descent: metrics.actualBoundingBoxDescent, font: this.font };
+        rendered.push(glyph);
+        lettering.push({ ...glyph, stageWidth: sample.width, stageHeight: sample.height });
       },
       getImageData(_x, _y, w, h) {
         const pixels = new Uint8ClampedArray(w * h * 4);
-        if (sampleAvailable && rendered) {
-          const left = Math.max(0, Math.ceil(rendered.x - rendered.width / 2));
-          const right = Math.min(w - 1, Math.floor(rendered.x + rendered.width / 2));
-          const top = Math.max(0, Math.ceil(rendered.y - rendered.ascent));
-          const bottom = Math.min(h - 1, Math.floor(rendered.y + rendered.descent));
-          for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) pixels[(y * w + x) * 4 + 3] = 255;
+        if (sampleAvailable) {
+          for (const glyph of rendered) {
+            const origin = this.textAlign === 'center' ? glyph.x - glyph.width / 2 : glyph.x;
+            const left = Math.max(0, Math.ceil(origin));
+            const right = Math.min(w - 1, Math.floor(origin + glyph.width));
+            const top = Math.max(0, Math.ceil(glyph.y - glyph.ascent));
+            const bottom = Math.min(h - 1, Math.floor(glyph.y + glyph.descent));
+            for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) pixels[(y * w + x) * 4 + 3] = 255;
+          }
         }
         return { data: pixels };
       }
@@ -109,13 +117,14 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
     cancelAnimationFrame(id) { scheduled.delete(id); },
     matchMedia: query => query.includes('reduced-motion') ? motion : media,
     devicePixelRatio: 3,
-    SITE_SETTINGS: { profile: { name: 'Louis Li' } }
+    SITE_SETTINGS: { profile: { name } }
   };
   sandbox.window = sandbox;
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: 'workbench/particles.js' });
   const snapshot = () => positions.map(point => point.map(value => value / (canvas.width / box.width || 1)));
   return {
-    panel, canvas, fallback, lettering, queries, box,
+    panel, canvas, fallback, lettering, queries, box, underlay, layouts,
+    layout: () => layouts.at(-1) ?? [],
     pending: () => scheduled.size,
     draws: () => draws,
     snapshot,
@@ -170,12 +179,16 @@ check('沒有 toolbar 也能顯示固定姓名；進屏、重複通知與久置�
   assert.equal(app.pending(), 0);
   assert.equal(app.draws(), draws);
   assert.deepEqual(app.snapshot(), original);
-  assert.equal(app.lettering.length, 1, '久置不可自動換構圖');
-  const word = app.lettering[0];
-  assert.equal(word.text.replaceAll('\u200a', ''), 'LOUIS LI');
-  assert.ok(word.text.includes('L\u200aO\u200aU\u200aI\u200aS'));
-  assert.ok(word.text.includes('S L\u200aI'), '原有單字空白保持，不替換為細字距');
-  assert.ok(word.width <= word.stageWidth * 0.76);
+  assert.equal(app.layouts.length, 1, '久置不可重新取樣或自動換構圖');
+  const runs = app.layout();
+  assert.deepEqual(runs.map(run => run.text), ['L', 'O', 'U', 'I', 'S', 'L', 'I']);
+  assert.ok(runs.every(run => /^700 [\d.]+px Arial, system-ui/.test(run.font) && !/Impact/.test(run.font)));
+  const size = Number(runs[0].font.match(/([\d.]+)px/)[1]);
+  for (const index of [0, 1, 2, 3, 5]) assert.ok(Math.abs(runs[index + 1].x - runs[index].x - runs[index].width - size * 0.1) < 0.001);
+  assert.ok(Math.abs(runs[5].x - runs[4].x - runs[4].width - size * 0.55) < 0.001);
+  assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= app.box.width * 0.76);
+  assert.deepEqual(app.underlay.map(({ text, x, y, font }) => ({ text, x, y, font })), runs.map(({ text, x, y, font }) => ({ text, x, y, font })));
+  assert.ok(app.underlay.every(run => run.color === '#49778b'), '粒子下方必須有低亮度實心姓名');
 });
 
 check('滑過才短暫散開；同時僅一 RAF，安定後完全歸位並停止', () => {
@@ -188,6 +201,7 @@ check('滑過才短暫散開；同時僅一 RAF，安定後完全歸位並停止
   assert.equal(app.pending(), 1);
   app.step(32);
   assert.ok(differs(app.snapshot(), original));
+  assert.deepEqual(app.underlay.map(run => [run.text, run.x, run.y]), app.layout().map(run => [run.text, run.x, run.y]), '粒子移動時底字保持精確對齊');
   assert.equal(app.pending(), 1);
   settle(app);
   assert.deepEqual(app.snapshot(), original);
@@ -297,11 +311,16 @@ check('尺寸變更歸位靜止、DPR 上限兩倍；手機／平板／桌面文
   assert.equal(app.pending(), 0);
   app.resize(700, 220);
   assert.equal(app.pending(), 0);
-  for (const model of [app, boot({ compact: true, width: 300, height: 170 }), boot({ width: 700, height: 300 })]) {
+  for (const model of [app, boot({ compact: true, width: 300, height: 170 }), boot({ compact: true, width: 390, height: 220 }), boot({ width: 700, height: 300 }), boot({ name: '李 小明', width: 300, height: 170 })]) {
     assert.ok(model.snapshot().length > 0);
     assert.ok(model.snapshot().every(point => point.every(Number.isFinite)));
-    for (const text of model.lettering) assert.ok(text.width <= text.stageWidth * 0.76 + 0.001);
+    const runs = model.layout();
+    assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= model.box.width * 0.76 + 0.001);
+    assert.deepEqual(model.underlay.map(run => [run.text, run.x, run.y]), runs.map(run => [run.text, run.x, run.y]));
   }
+  const unicode = boot({ name: '李 小明' });
+  assert.equal(unicode.fallback.textContent, '李 小明');
+  assert.deepEqual(unicode.layout().map(run => run.text), ['李', '小明'], '非拉丁詞不可拆散原有塑形');
 });
 
 check('Canvas 不可用或沒有可取樣像素時，保留文字後備且不排程', () => {
@@ -310,6 +329,7 @@ check('Canvas 不可用或沒有可取樣像素時，保留文字後備且不排
     assert.equal(app.pending(), 0);
     assert.equal(app.panel.classList.contains('is-ready'), false);
     assert.equal(app.fallback.textContent, 'LOUIS LI');
+    assert.equal(app.underlay.length, 0, '後備文字顯示時，不可再疊一份 Canvas 底字');
   }
 });
 

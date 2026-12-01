@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.3.0',
+  version: '2.4.0',
   updatedAt: '2026-12-01',
-  summary: '簡化聯絡區粒子構圖，加入實心漸層重點字，組裝動畫按段落跟隨並留出閱讀時間。'
+  summary: '首頁組裝加入 Type 色票試色，聯絡區粒子署名加寬字距並補上實心字形。'
 };

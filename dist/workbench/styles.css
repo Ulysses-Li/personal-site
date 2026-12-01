@@ -271,6 +271,197 @@ h2 {
   color: var(--blue);
 }
 
+/* 03-1｜Type 色彩演出：只改首頁的字色與主按鈕；沒有獨立 CSS 時鐘。 */
+#home {
+  --type-accent: #7ddfff;
+  --type-outline: #7ddfff9e;
+  --type-glow: #7ddfff24;
+  --type-rest-outline: #8497b066;
+}
+
+#home .hero-copy {
+  position: relative;
+}
+
+#home .type-swatches {
+  position: absolute;
+  top: 30px;
+  right: 44px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: #0e141ded;
+  box-shadow: 0 6px 20px #0005;
+  pointer-events: none;
+}
+
+#home .type-swatches[hidden] {
+  display: none !important;
+}
+
+#home .type-swatches i {
+  display: block;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  background: var(--swatch-color);
+  transition: outline-color 150ms ease, box-shadow 150ms ease;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+}
+
+#home .type-swatches [data-tone="violet"] {
+  --swatch-color: #cab0ff;
+}
+
+#home .type-swatches [data-tone="mint"] {
+  --swatch-color: #8ce2c5;
+}
+
+#home .type-swatches [data-tone="cyan"] {
+  --swatch-color: #7ddfff;
+}
+
+#home .type-swatches i.is-active {
+  outline-color: var(--ink);
+  box-shadow: 0 0 12px var(--swatch-color);
+}
+
+#home[data-type-tone="violet"] {
+  --type-accent: #cab0ff;
+  --type-outline: #cab0ff9e;
+  --type-glow: #cab0ff24;
+}
+
+#home[data-type-tone="mint"] {
+  --type-accent: #8ce2c5;
+  --type-outline: #8ce2c59e;
+  --type-glow: #8ce2c524;
+}
+
+#home[data-type-tone="cyan"] {
+  --type-accent: #7ddfff;
+  --type-outline: #7ddfff9e;
+  --type-glow: #7ddfff24;
+}
+
+#home .hero-name,
+#home .hero-name>span,
+#home .hero-outline {
+  transition: color 150ms ease, -webkit-text-stroke-color 150ms ease, text-shadow 150ms ease;
+}
+
+#home[data-type-tone] .hero-name,
+#home[data-type-tone] .hero-name>span {
+  color: var(--type-accent);
+  text-shadow: 0 0 32px var(--type-glow);
+}
+
+#home[data-type-tone] .hero-outline {
+  -webkit-text-stroke-color: var(--type-outline);
+  text-shadow: 0 0 24px var(--type-glow);
+}
+
+#home[data-type-tone] .hero-actions .button.primary {
+  border-color: var(--type-accent);
+  background: var(--type-accent);
+  color: var(--bg);
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+#home[data-type-tone] .hero-actions .button.primary:hover,
+#home[data-type-tone] .hero-actions .button.primary:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--type-accent);
+}
+
+/* 暫停時不讓剛開始的色彩過渡在共用時鐘之外繼續。 */
+body.is-building:not(.is-playing) #home .hero-name,
+body.is-building:not(.is-playing) #home .hero-name>span,
+body.is-building:not(.is-playing) #home .hero-outline,
+body.is-building:not(.is-playing) #home .hero-actions .button.primary,
+body.is-building:not(.is-playing) #home .type-swatches i {
+  transition: none;
+}
+
+@media (max-width:760px) {
+  #home {
+    --type-rest-outline: #8ba8c44d;
+  }
+
+  #home .type-swatches {
+    top: 28px;
+    right: 44px;
+    gap: 10px;
+    padding: 7px 10px;
+  }
+
+  #home .type-swatches i {
+    flex-basis: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  #home .type-swatches {
+    display: none !important;
+  }
+
+  #home[data-type-tone] .hero-name {
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  #home[data-type-tone] .hero-name>span {
+    color: var(--blue);
+    text-shadow: none;
+  }
+
+  #home[data-type-tone] .hero-outline {
+    -webkit-text-stroke-color: var(--type-rest-outline);
+    text-shadow: none;
+  }
+
+  #home[data-type-tone] .hero-actions .button.primary {
+    border-color: transparent;
+    background: var(--blue);
+    color: var(--bg);
+  }
+}
+
+@media (forced-colors:active) {
+  #home .type-swatches,
+  #home .hero-outline {
+    display: none !important;
+  }
+
+  #home[data-type-tone] .hero-name,
+  #home[data-type-tone] .hero-name>span {
+    color: CanvasText;
+    text-shadow: none;
+  }
+
+  #home[data-type-tone] .hero-actions .button.primary {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+  }
+
+  #home[data-type-tone] .hero-actions .button.primary:focus-visible {
+    outline-color: Highlight;
+  }
+}
+/* Type 色彩演出結束。 */
+
 .hero-statement {
   font-size: clamp(24px,2.4vw,36px);
   font-weight: 650;

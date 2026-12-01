@@ -285,7 +285,7 @@ await check('真實外框初始化將舊深鏈導向同站 library 並保留 has
 await check('正式版／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.3.0');
+  assert.equal(version.version, '2.4.0');
   assert.equal(version.updatedAt, '2026-12-01');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
@@ -314,6 +314,10 @@ await check('動畫控制保留可讀靜態起點、輔助標籤與播放期間�
     assert.ok(button.getAttribute('aria-label') || button.getAttribute('title') || button.textContent.trim());
   }
   assert.equal(document.querySelector('.cursor-stage').getAttribute('aria-hidden'), 'true');
+  const swatches = document.querySelector('#type-swatches');
+  assert.notEqual(swatches.getAttribute('hidden'), null);
+  assert.equal(swatches.getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(swatches.querySelectorAll('[data-tone]').map(node => node.dataset.tone), ['violet', 'mint', 'cyan']);
   assert.equal(document.querySelector('#identity-particles').getAttribute('aria-hidden'), 'true');
   const picture = document.querySelector('.particle-panel');
   assert.equal(picture.getAttribute('aria-hidden'), 'true');
