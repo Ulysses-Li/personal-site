@@ -1108,6 +1108,14 @@ h2 {
   -webkit-text-stroke: 1px #d9eaf8;
 }
 
+/* 觸控與中小螢幕使用實心中文字，避免系統字型描邊交疊。 */
+@media (max-width: 1100px), (any-pointer: coarse) {
+  .contact>h2>span {
+    color: var(--blue);
+    -webkit-text-stroke: 0;
+  }
+}
+
 .contact-bottom {
   display: flex;
   justify-content: space-between;

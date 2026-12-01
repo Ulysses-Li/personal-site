@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.2.0',
+  version: '2.2.1',
   updatedAt: '2026-12-01',
-  summary: '首頁整合進站準備、多游標組裝與個人粒子文字，支援手機互動、播放控制及減少動態偏好。'
+  summary: '修正手機與平板在聯絡區標題的中文描邊，改以青色實心顯示。'
 };
