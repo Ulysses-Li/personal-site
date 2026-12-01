@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.7.0',
+  version: '2.8.0',
   updatedAt: '2026-12-01',
-  summary: '放大聯絡區的游標，讓招呼與謝幕逐字寫出，再停留讓觀眾閱讀。'
+  summary: '招呼與謝幕以詞組預覽後確認，署名用疏排的大箭頭呈現。'
 };

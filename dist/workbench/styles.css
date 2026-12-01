@@ -1174,7 +1174,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   padding-bottom: 56px;
 }
 
-/* 粒子署名｜兩段短句共用同一列；單字依游標時間軸揭開，等待時保留量測位置。 */
+/* 粒子署名｜兩段短句共用一列，組字先預覽再確認。 */
 .particle-panel {
   margin-bottom: clamp(28px, 4.5vw, 64px);
 }
@@ -1200,9 +1200,63 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   white-space: nowrap;
 }
 
+.signature-word,
 .signature-glyph {
+  position: relative;
   display: inline-block;
-  clip-path: inset(0 calc(100% - var(--signature-reveal, 0%)) 0 0);
+}
+
+.signature-glyph {
+  opacity: var(--signature-reveal, 0%);
+}
+
+/* 組字底線、文字游標及確認記號都沿用播放狀態，暫停時停在當下。 */
+.signature-word[data-composition="preview"] {
+  color: #c7bcff;
+}
+
+.signature-word[data-composition]::before {
+  position: absolute;
+  inset-inline: .06em;
+  inset-block-end: -.035em;
+  height: 1px;
+  border-radius: 1px;
+  background: #b5a3fb;
+  content: "";
+}
+
+.signature-word[data-composition="confirmed"]::before {
+  background: var(--blue);
+}
+
+:is(.signature-word[data-composition="preview"]:not(:has(.is-composing)), .signature-word[data-composition="preview"] .is-composing)::after {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 18%;
+  inset-inline-start: 0;
+  width: 2px;
+  height: 65%;
+  border-radius: 1px;
+  background: #d7caff;
+  box-shadow: 0 0 10px #b5a3fb99;
+  content: "";
+}
+
+.signature-word[data-composition="preview"] .is-composing::after {
+  inset-inline-start: auto;
+  inset-inline-end: -1px;
+}
+
+.signature-word[data-composition="confirmed"]::after {
+  position: absolute;
+  inset-block-start: -.12em;
+  inset-inline-end: .08em;
+  width: .085em;
+  height: .155em;
+  border: solid var(--blue);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  content: "";
 }
 
 .signature-thanks {
@@ -1280,6 +1334,22 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   .builder-cursor.is-signature-agent>.cursor-label {
     top: 32px;
     left: 27px;
+  }
+}
+
+@media (max-width: 495px) {
+  /* 窄手機用兩行留住筆畫，箭頭放大後仍有足夠高度。 */
+  .particle-stage {
+    height: 188px;
+  }
+
+  .particle-fallback {
+    inline-size: 6ch;
+    margin-inline: auto;
+    padding: 0;
+    font-size: clamp(36px, 11vw, 46px);
+    text-align: center;
+    white-space: normal;
   }
 }
 

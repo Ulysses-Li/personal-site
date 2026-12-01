@@ -19,7 +19,9 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compact = window.matchMedia('(max-width:760px)');
   const COLORS = ['#7ddfff', '#d3f690', '#cab0ff', '#ffbc8b', '#8ce2c5', '#eaa4d3'];
-  const cursor = new Path2D('M-3-5V6L0 3L2 8L4 7L2 2H6Z');
+  const cursor = new Path2D('M-6 -9 L6 2 L0.5 2.6 L3.5 7.5 L0.8 9 L-2.25 3.8 L-6 7 Z');
+  const cursorWidth = 12;
+  const cursorHeight = 18;
   const CREW = [
     { color: COLORS[0], entryX: 0.06, entryY: 0.24, sweep: -1 },
     { color: COLORS[1], entryX: 0.23, entryY: 0.91, sweep: 1 },
@@ -55,15 +57,17 @@
       return segmenter ? [...segmenter.segment(word)].map(part => part.segment) : Array.from(word);
     });
     const font = size => `700 ${size}px Arial, system-ui, "Microsoft JhengHei", sans-serif`;
-    function measure(size) {
-      ink.font = font(size);
+    // 窄手機將兩個單字分行，保留足夠的筆畫高度放下大型箭頭。
+    const stacked = compact.matches && width < 440 && words.length === 2;
+    const lines = stacked ? words.map(word => [word]) : [words];
+    function measureLine(line, size) {
       const runs = [];
       let advance = 0;
       let ascent = 0;
       let descent = 0;
-      for (let wordIndex = 0; wordIndex < words.length; wordIndex++) {
+      for (let wordIndex = 0; wordIndex < line.length; wordIndex++) {
         if (wordIndex) advance += size * 0.55;
-        words[wordIndex].forEach((text, index) => {
+        line[wordIndex].forEach((text, index) => {
           if (index) advance += size * 0.1;
           const metrics = ink.measureText(text);
           runs.push({ text, x: advance });
@@ -74,16 +78,34 @@
       }
       return { runs, width: advance, ascent, descent };
     }
-    let size = height * 0.62;
+    function measure(size) {
+      ink.font = font(size);
+      const measured = lines.map(line => measureLine(line, size));
+      const gap = stacked ? size * 0.23 : 0;
+      const width = Math.max(...measured.map(line => line.width));
+      const height = measured.reduce((sum, line) => sum + line.ascent + line.descent, gap);
+      return { lines: measured, width, height, gap };
+    }
+    let size = height * (stacked ? 0.49 : 0.62);
     let layout = measure(size);
     if (!Number.isFinite(layout.width) || layout.width <= 0) return null;
-    size *= Math.min(1, width * (compact.matches ? 0.85 : 0.78) / layout.width);
+    size *= Math.min(1, width * (compact.matches ? 0.85 : 0.78) / layout.width, height / layout.height);
     layout = measure(size);
     const left = (width - layout.width) / 2;
-    const baseline = (height + layout.ascent - layout.descent) / 2;
-    return { left, width: layout.width, font: font(size), runs: layout.runs.map(run => ({ text: run.text, x: left + run.x, y: baseline })) };
+    let top = (height - layout.height) / 2;
+    const positioned = layout.lines.map(line => {
+      const lineLeft = (width - line.width) / 2;
+      const baseline = top + line.ascent;
+      const lineHeight = line.ascent + line.descent;
+      const placed = { top, height: lineHeight, runs: line.runs.map(run => ({ text: run.text, x: lineLeft + run.x, y: baseline })) };
+      top += lineHeight + layout.gap;
+      return placed;
+    });
+    return {
+      left, width: layout.width, font: font(size), lines: positioned
+    };
   }
-  function sampleName(budget) {
+  function sampleName() {
     const sample = document.createElement('canvas');
     sample.width = width;
     sample.height = height;
@@ -95,25 +117,41 @@
     ink.textAlign = 'left';
     ink.textBaseline = 'alphabetic';
     ink.fillStyle = '#fff';
-    nameLayout.runs.forEach(run => ink.fillText(run.text, run.x, run.y));
+    nameLayout.lines.forEach(line => line.runs.forEach(run => ink.fillText(run.text, run.x, run.y)));
     const pixels = ink.getImageData(0, 0, width, height).data;
-    let area = 0;
-    for (let y = 0; y < height; y += 2) {
-      for (let x = 0; x < width; x += 2) {
-        if (pixels[(y * width + x) * 4 + 3] > 128) area += 4;
-      }
-    }
-    const spacing = Math.max(compact.matches ? 4.6 : 6.4, Math.sqrt(area / budget));
-    particleSize = Math.min(compact.matches ? 0.65 : 1.04, spacing * 0.102);
+    const preferredHeight = compact.matches ? 11.4 : 19.5;
+    const sampleLines = nameLayout.lines.map(line => {
+      const rows = Math.max(1, Math.round(line.height / (preferredHeight + 2.5)));
+      return { top: line.top, rows, rowSpacing: line.height / rows };
+    });
+    particleSize = Math.min(preferredHeight, ...sampleLines.map(line => line.rowSpacing * 0.86)) / cursorHeight;
+    const columnSpacing = (cursorWidth + 1) * particleSize + 2;
     const points = [];
-    for (let y = spacing / 2, row = 0; y < height; y += spacing, row++) {
-      for (let x = spacing / 2 + (row % 2) * spacing / 2; x < width; x += spacing) {
-        if (pixels[(Math.floor(y) * width + Math.floor(x)) * 4 + 3] > 128) points.push({ x, y });
+    // 沿每列的實際筆畫排放，讓細筆畫也能放到游標，每顆之間保留空隙。
+    for (const line of sampleLines) {
+      for (let row = 0; row < line.rows; row++) {
+        const y = line.top + (row + 0.5) * line.rowSpacing;
+        const scanY = Math.floor(y) * width * 4;
+        let previousX = -Infinity;
+        let start = -1;
+        for (let x = 0; x <= width; x++) {
+          if (x < width && pixels[scanY + x * 4 + 3] > 128) {
+            if (start < 0) start = x;
+          } else if (start >= 0) {
+            const length = x - start;
+            const count = Math.max(1, Math.floor(length / columnSpacing));
+            for (let slot = 0; slot < count; slot++) {
+              const center = start + (slot + 0.5) * length / count;
+              if (center - previousX < columnSpacing) continue;
+              points.push({ x: center, y });
+              previousX = center;
+            }
+            start = -1;
+          }
+        }
       }
     }
-    // 若取樣略超預算，沿整個點集均勻取點，不截掉姓名右側。
-    if (points.length <= budget) return points;
-    return Array.from({ length: budget }, (_, index) => points[Math.floor(index * points.length / budget)]);
+    return points;
   }
 
   function resize() {
@@ -128,8 +166,7 @@
     height = nextHeight;
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
-    const budget = compact.matches ? 200 : 460;
-    const points = sampleName(budget);
+    const points = sampleName();
     particles = points.map((point, index) => {
       const column = unit((point.x - nameLayout.left) / nameLayout.width) * CREW.length;
       const worker = Math.min(CREW.length - 1, Math.floor(column));
@@ -157,10 +194,10 @@
     const centerGap = Math.min(52, width * 0.125);
     const range = nameLayout.width / CREW.length;
     const waveHeight = Math.min(34, height * 0.12);
-    const cursorScale = compact.matches ? 2.34 : 3.10;
+    const cursorScale = compact.matches ? 1.77 : 2.32;
     // 放大領隊後保留翻轉幅度所需的空間，避免窄手機上的游標在舞台邊緣被裁掉。
-    const edgeX = Math.min(width / 2, cursorScale * 10.6);
-    const edgeY = Math.min(height / 2, cursorScale * 10.6);
+    const edgeX = Math.min(width / 2, cursorScale * 11);
+    const edgeY = Math.min(height / 2, cursorScale * 11);
     CREW.forEach((agent, index) => {
       const position = index - centerIndex;
       const bowX = width / 2 + position * centerGap;
@@ -217,7 +254,8 @@
     const assembling = buildProgress < 1;
     const work = CREW.map((_, index) => phase(buildProgress, WORK_START + index * 0.035, WORK_END));
     context.lineWidth = 0.85;
-    context.strokeStyle = '#f1f5fae0';
+    context.lineJoin = 'round';
+    context.strokeStyle = '#f4f8ffec';
     if (buildProgress >= WORK_START) {
       for (const particle of particles) {
         // 四位游標相差少許時間寫入各自的一段。只有游標附近的少量粒子先移入。

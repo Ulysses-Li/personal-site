@@ -26,15 +26,16 @@
   // 聯絡區和首頁共用播放時鐘。讀完謝幕文字才往下捲動。
   const signatureTiming = {
     greetingStart: 520,
-    greetingEnd: 3000,
-    nameStart: 3700,
-    nameEnd: 6800,
-    thanksStart: 7440,
-    thanksEnd: 9000,
-    leaveEnd: 9400,
-    readingEnd: 12200
+    greetingEnd: 3600,
+    nameStart: 4250,
+    nameEnd: 7450,
+    thanksStart: 8090,
+    thanksEnd: 10350,
+    leaveEnd: 10750,
+    readingEnd: 13550
   };
-  const glyphApproach = .36;
+  // 以詞組分配移動、整字預覽、確認和停留的比例。
+  const composition = { approach: 1, character: .72, touch: .42, verify: .95, mark: 1.15 };
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compact = window.matchMedia('(max-width:760px)');
   const layers = [...document.querySelectorAll('[data-build]')];
@@ -56,8 +57,8 @@
   const signature = document.querySelector('[data-signature]');
   const signatureStage = signature?.querySelector('.particle-stage');
   const signatureLines = {
-    greeting: [...(signature?.querySelectorAll('.signature-greeting .signature-glyph') ?? [])].map(element => ({ element, reveal: 0 })),
-    thanks: [...(signature?.querySelectorAll('.signature-thanks .signature-glyph') ?? [])].map(element => ({ element, reveal: 0 }))
+    greeting: readSignatureLine('.signature-greeting .signature-word'),
+    thanks: readSignatureLine('.signature-thanks .signature-word')
   };
   const swatches = document.querySelector('#type-swatches');
   const typeColors = [...(swatches?.querySelectorAll('[data-tone]') ?? [])];
@@ -221,34 +222,75 @@
     agent.frame.style.height = `${Math.max(0, box.height * draw).toFixed(2)}px`;
     agent.label.textContent = `${Math.round(box.width)} × ${Math.round(box.height)}`;
   }
-  // 每格先讓游標移到下一個字，再從左到右寫出該字。實際字寬及行距以排版為準。
+  function readSignatureLine(selector) {
+    let duration = 0;
+    const words = [];
+    for (const element of signature?.querySelectorAll(selector) ?? []) {
+      const glyphs = [...element.querySelectorAll('.signature-glyph')];
+      if (!glyphs.length) continue;
+      const typed = composition.approach + glyphs.length * composition.character;
+      const confirm = typed + composition.verify;
+      const start = duration;
+      duration += confirm + composition.mark;
+      words.push({ element, glyphs, start, typed, confirm, end: duration, count: 0, active: -1, state: '' });
+    }
+    return { words, duration };
+  }
   function glyphAdvance(line, local, start, end) {
-    return clamp((local - start) / (end - start)) * line.length;
+    return clamp((local - start) / (end - start)) * line.duration;
   }
-  function glyphInk(local) {
-    return clamp((local - glyphApproach) / (1 - glyphApproach));
-  }
+  // 先逐字加入預覽，整個詞組核定後才換下一組。切換只依播放進度，暫停時提示也停止。
   function paintLine(line, advance) {
-    line.forEach((glyph, index) => {
-      const reveal = Math.round(glyphInk(advance - index) * 100);
-      if (reveal === glyph.reveal) return;
-      glyph.reveal = reveal;
-      glyph.element.style.setProperty('--signature-reveal', `${reveal}%`);
-    });
+    for (const word of line.words) {
+      const offset = advance - word.start;
+      const count = clamp(Math.floor((offset - composition.approach) / composition.character + 1 - composition.touch), 0, word.glyphs.length);
+      const previewing = offset >= composition.approach && offset < word.confirm;
+      const state = previewing ? 'preview' : offset >= word.confirm && advance < word.end ? 'confirmed' : '';
+      if (state !== word.state) {
+        if (state) word.element.dataset.composition = state;
+        else delete word.element.dataset.composition;
+        word.state = state;
+      }
+      for (let i = Math.min(count, word.count); i < Math.max(count, word.count); i++) {
+        word.glyphs[i].style.setProperty('--signature-reveal', i < count ? '100%' : '0%');
+      }
+      word.count = count;
+      const active = previewing ? count - 1 : -1;
+      if (active !== word.active) {
+        word.glyphs[word.active]?.classList.remove('is-composing');
+        word.glyphs[active]?.classList.add('is-composing');
+        word.active = active;
+      }
+    }
   }
   function glide(from, to, p, lift = 0) {
     const u = ease(p);
     return { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * lift };
   }
+  function glyphPoint(glyph, fraction) {
+    const box = glyph.getBoundingClientRect();
+    return { x: box.left - 3 + box.width * fraction, y: box.bottom - Math.min(12, box.height * .16) };
+  }
   function writingPoint(line, advance, fallback) {
-    if (!line.length) return fallback;
-    const index = Math.min(line.length - 1, Math.floor(advance));
-    const offset = advance - index;
-    const box = line[index].element.getBoundingClientRect();
-    const tip = { x: box.left - 3 + box.width * glyphInk(offset), y: box.bottom - Math.min(12, box.height * .16) };
-    if (index === 0 || offset >= glyphApproach) return tip;
-    const previous = line[index - 1].element.getBoundingClientRect();
-    return glide({ x: previous.right - 3, y: previous.bottom - Math.min(12, previous.height * .16) }, tip, offset / glyphApproach, 9);
+    if (!line.words.length) return fallback;
+    let index = line.words.findIndex(word => advance < word.end);
+    if (index < 0) index = line.words.length - 1;
+    const word = line.words[index];
+    const offset = advance - word.start;
+    if (offset < composition.approach) {
+      const to = glyphPoint(word.glyphs[0], 0);
+      const previous = line.words[index - 1]?.glyphs.at(-1);
+      return previous ? glide(glyphPoint(previous, 1), to, offset / composition.approach, 12) : to;
+    }
+    if (offset < word.typed) {
+      const step = (offset - composition.approach) / composition.character;
+      const glyph = word.glyphs[Math.min(word.glyphs.length - 1, Math.floor(step))];
+      const u = step % 1;
+      return glide(glyphPoint(glyph, 0), glyphPoint(glyph, 1), u, 3);
+    }
+    const point = glyphPoint(word.glyphs.at(-1), 1);
+    const tap = clamp((offset - word.confirm + .30) / .60);
+    return { x: point.x, y: point.y + Math.sin(tap * Math.PI) * 9 };
   }
   function moveSignatureAgent(agent, local) {
     const active = local < signatureTiming.leaveEnd;
