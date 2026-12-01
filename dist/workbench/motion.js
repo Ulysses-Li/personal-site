@@ -26,12 +26,14 @@
   // 聯絡區和首頁共用播放時鐘。讀完謝幕文字才往下捲動。
   const signatureTiming = {
     greetingStart: 520,
-    greetingEnd: 3600,
-    nameStart: 4250,
-    nameEnd: 7450,
-    relayStart: 8450,
-    relayEnd: 14250,
-    readingEnd: 19050
+    greetingEnd: 4800,
+    nameStart: 5650,
+    nameEnd: 8850,
+    scatterStart: 9850,
+    scatterEnd: 11450,
+    farewellStart: 11720,
+    farewellEnd: 16520,
+    readingEnd: 21320
   };
   // 以詞組分配移動、整字預覽、確認和停留的比例。
   const composition = { approach: 1, character: .72, touch: .42, verify: .95, mark: 1.15 };
@@ -67,7 +69,9 @@
   let state = 'ready', speed = 1, follow = true, raf = 0, lastPercent = -1;
   let currentSection = null, followMotion = null, typeReview = null;
   let followNeedsFraming = false;
+  let lastGreetingProgress;
   let lastSignatureProgress;
+  let lastFarewellProgress;
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   const ease = value => 1 - Math.pow(1 - clamp(value), 3);
 
@@ -147,7 +151,7 @@
     updateFollowControl();
   }
   function updateFollowControl() {
-    followButton.textContent = follow ? '跟隨開' : '跟隨關';
+    followButton.querySelector('.dock-follow-label').textContent = follow ? '跟隨開' : '跟隨關';
     followButton.setAttribute('aria-pressed', String(follow));
     followButton.setAttribute('aria-label', `自動畫面跟隨：${follow ? '已開啟' : '已關閉'}（A 切換）`);
     followButton.setAttribute('title', `${follow ? '關閉' : '開啟'}畫面跟隨（A）`);
@@ -231,7 +235,7 @@
       const confirm = typed + composition.verify;
       const start = duration;
       duration += confirm + composition.mark;
-      words.push({ element, glyphs, start, typed, confirm, end: duration, count: 0, active: -1, state: '' });
+      words.push({ element, glyphs, start, confirm, end: duration, count: 0, active: -1, state: '' });
     }
     return { words, duration };
   }
@@ -266,35 +270,9 @@
     const u = ease(p);
     return { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * lift };
   }
-  function glyphPoint(glyph, fraction) {
-    const box = glyph.getBoundingClientRect();
-    return { x: box.left - 3 + box.width * fraction, y: box.bottom - Math.min(12, box.height * .16) };
-  }
-  function writingPoint(line, advance, fallback) {
-    if (!line.words.length) return fallback;
-    let index = line.words.findIndex(word => advance < word.end);
-    if (index < 0) index = line.words.length - 1;
-    const word = line.words[index];
-    const offset = advance - word.start;
-    if (offset < composition.approach) {
-      const to = glyphPoint(word.glyphs[0], 0);
-      const previous = line.words[index - 1]?.glyphs.at(-1);
-      return previous ? glide(glyphPoint(previous, 1), to, offset / composition.approach, 12) : to;
-    }
-    if (offset < word.typed) {
-      const step = (offset - composition.approach) / composition.character;
-      const glyph = word.glyphs[Math.min(word.glyphs.length - 1, Math.floor(step))];
-      const u = step % 1;
-      return glide(glyphPoint(glyph, 0), glyphPoint(glyph, 1), u, 3);
-    }
-    const point = glyphPoint(word.glyphs.at(-1), 1);
-    const tap = clamp((offset - word.confirm + .30) / .60);
-    return { x: point.x, y: point.y + Math.sin(tap * Math.PI) * 9 };
-  }
   function moveSignatureAgent(agent, local) {
     const t = signatureTiming;
-    const fountainPenReady = signature.dataset.farewellReady === 'true';
-    const active = local < (fountainPenReady ? t.relayStart : t.relayEnd);
+    const active = local >= t.nameStart && local < t.scatterStart;
     agent.frame.classList.remove('is-active');
     const box = signature.getBoundingClientRect();
     agent.cursor.classList.toggle('is-active', active && box.bottom > 0 && box.top < innerHeight);
@@ -302,29 +280,13 @@
     if (!active) return;
 
     const stageBox = (signatureStage ?? signature).getBoundingClientRect();
-    const { greeting, thanks } = signatureLines;
-    const lane = p => ({
+    const p = clamp((local - t.nameStart) / (t.nameEnd - t.nameStart));
+    let point = {
       x: stageBox.left + stageBox.width * (.12 + .74 * p),
       y: stageBox.top + stageBox.height * (.58 - .10 * Math.sin(p * Math.PI * 2))
-    });
-    let point;
-    if (local < t.greetingStart) {
-      point = glide(agent.from, writingPoint(greeting, 0, lane(0)), local / t.greetingStart, 34);
-    } else if (local < t.nameStart) {
-      const advance = glyphAdvance(greeting, local, t.greetingStart, t.greetingEnd);
-      point = writingPoint(greeting, advance, lane(0));
-      if (local > t.nameStart - 360) point = glide(point, lane(0), (local - (t.nameStart - 360)) / 360, 20);
-    } else if (local < t.nameEnd) {
-      point = lane((local - t.nameStart) / (t.nameEnd - t.nameStart));
-    } else if (fountainPenReady) {
-      // 完成署名後將舞台交給鋼筆。這段離場也隨播放、暫停和倍速前進。
-      const end = lane(1);
-      point = glide(end, { x: end.x + 60, y: end.y - 43 }, (local - (t.relayStart - 400)) / 400, 12);
-    } else if (local < t.relayStart) {
-      point = glide(lane(1), writingPoint(thanks, 0, lane(1)), (local - t.nameEnd) / (t.relayStart - t.nameEnd), 36);
-    } else {
-      const advance = glyphAdvance(thanks, local, t.relayStart, t.relayEnd);
-      point = writingPoint(thanks, advance, lane(1));
+    };
+    if (local > t.scatterStart - 400) {
+      point = glide(point, { x: point.x + 60, y: point.y - 43 }, (local - (t.scatterStart - 400)) / 400, 12);
     }
     agent.x = clamp(point.x, 5, innerWidth - 48);
     agent.y = point.y;
@@ -336,21 +298,51 @@
     lastSignatureProgress = progress;
     signature.dispatchEvent(new CustomEvent('signature:build', { detail: progress }));
   }
+  function paintGreeting(progress) {
+    if (progress === lastGreetingProgress) return;
+    lastGreetingProgress = progress;
+    const state = progress === 1 ? 'written' : progress > 0 ? 'writing' : '';
+    if (state) {
+      if (signature.dataset.greetingState !== state) signature.dataset.greetingState = state;
+    } else {
+      delete signature.dataset.greetingState;
+    }
+    signature.dispatchEvent(new CustomEvent('signature:greeting', { detail: progress }));
+  }
+  function paintFarewell(progress) {
+    if (progress === lastFarewellProgress) return;
+    lastFarewellProgress = progress;
+    signature.dispatchEvent(new CustomEvent('signature:farewell', { detail: progress }));
+  }
   function buildSignature(task, local) {
     const t = signatureTiming;
-    const fountainPenReady = signature.dataset.farewellReady === 'true';
-    const showingGreeting = local < t.relayStart;
-    const phase = showingGreeting ? 'greeting' : fountainPenReady && local < t.relayEnd ? 'relay' : 'thanks';
+    let phase = 'thanks';
+    if (local < t.nameStart) phase = 'greeting';
+    else if (local < t.scatterStart) phase = 'name';
+    else if (local < t.scatterEnd) phase = 'scatter';
+    else if (local < t.farewellStart) phase = 'interlude';
     signature.classList.add('is-built');
     if (signature.dataset.signaturePhase !== phase) signature.dataset.signaturePhase = phase;
-    if (showingGreeting) paintLine(signatureLines.greeting, glyphAdvance(signatureLines.greeting, local, t.greetingStart, t.greetingEnd));
-    else if (!fountainPenReady) paintLine(signatureLines.thanks, glyphAdvance(signatureLines.thanks, local, t.relayStart, t.relayEnd));
+    if (phase === 'greeting') {
+      if (signature.dataset.greetingReady === 'true') {
+        paintGreeting(clamp((local - t.greetingStart) / (t.greetingEnd - t.greetingStart)));
+      } else {
+        paintLine(signatureLines.greeting, glyphAdvance(signatureLines.greeting, local, t.greetingStart, t.greetingEnd));
+      }
+    }
 
-    // 0–1 排出姓名，1–2 由同一批箭頭接力。畫布失效時留在原本的署名。
+    // 0–1 是滑鼠排名字，1–2 只散場。箭頭清空後才另開謝幕書寫。
     const name = clamp((local - t.nameStart) / (t.nameEnd - t.nameStart));
-    const relay = fountainPenReady ? clamp((local - t.relayStart) / (t.relayEnd - t.relayStart)) : 0;
-    paintSignature(name + relay);
-    if (local >= t.relayEnd) {
+    const scatter = clamp((local - t.scatterStart) / (t.scatterEnd - t.scatterStart));
+    paintSignature(name + scatter);
+    if (phase === 'thanks') {
+      if (signature.dataset.farewellReady === 'true') {
+        paintFarewell(clamp((local - t.farewellStart) / (t.farewellEnd - t.farewellStart)));
+      } else {
+        paintLine(signatureLines.thanks, glyphAdvance(signatureLines.thanks, local, t.farewellStart, t.farewellEnd));
+      }
+    }
+    if (local >= t.farewellEnd) {
       task.built = true;
       signature.inert = false;
       signature.classList.add('is-signature-revealed');
@@ -462,6 +454,8 @@
       delete signature.dataset.signaturePhase;
       paintLine(signatureLines.greeting, 0);
       paintLine(signatureLines.thanks, 0);
+      paintGreeting(0);
+      paintFarewell(0);
       paintSignature(0);
       signature.hidden = false;
     }
@@ -498,6 +492,8 @@
     if (signature && !signature.classList.contains('is-signature-revealed')) {
       signature.hidden = true;
       delete signature.dataset.signaturePhase;
+      paintGreeting(0);
+      paintFarewell(0);
       paintSignature(0);
     }
     followMotion = null;

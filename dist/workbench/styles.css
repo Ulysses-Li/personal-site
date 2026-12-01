@@ -1174,7 +1174,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   padding-bottom: 56px;
 }
 
-/* 粒子署名｜招呼用詞組預覽，謝幕使用下方的鋼筆畫布。 */
+/* 粒子署名｜上方鋼筆寫招呼，下方畫布接續箭頭和謝幕。 */
 .particle-panel {
   margin-bottom: clamp(28px, 4.5vw, 64px);
 }
@@ -1184,10 +1184,21 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 }
 
 .signature-message {
+  position: relative;
   display: grid;
   place-items: center;
-  min-block-size: clamp(44px, 6.5vw, 86px);
+  min-block-size: clamp(126px, 10vw, 156px);
   text-align: center;
+}
+
+.signature-greeting-ink {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .signature-message>p {
@@ -1263,7 +1274,8 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   color: var(--blue);
 }
 
-.particle-panel[data-signature-phase="greeting"] .signature-greeting,
+.particle-panel[data-signature-phase="greeting"][data-greeting-ready="true"] .signature-greeting-ink,
+.particle-panel[data-signature-phase="greeting"]:not([data-greeting-ready="true"]) .signature-greeting,
 .particle-panel[data-signature-phase="thanks"]:not([data-farewell-ready="true"]) .signature-thanks {
   visibility: visible;
 }
@@ -1299,8 +1311,8 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   pointer-events: none;
 }
 
-/* 無 Canvas 時也必須等正式揭示；有 Canvas 則一直由粒子呈現姓名。 */
-.particle-panel.is-signature-revealed:not(.is-ready) .particle-fallback {
+/* 無 Canvas 時，備援姓名只在滑鼠演出的那一幕出現。 */
+.particle-panel[data-signature-phase="name"]:not(.is-ready) .particle-fallback {
   visibility: visible;
 }
 
@@ -1338,6 +1350,10 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 }
 
 @media (max-width: 495px) {
+  .signature-message {
+    min-block-size: 112px;
+  }
+
   /* 窄手機用兩行留住筆畫，箭頭放大後仍有足夠高度。 */
   .particle-stage {
     height: 238px;
@@ -1658,6 +1674,11 @@ body.is-building [data-build].is-built {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.dock-controls .dock-follow-icon,
+#motion-auto[aria-pressed=true] .dock-follow-off {
+  display: none;
 }
 
 #motion-play {
@@ -2253,56 +2274,89 @@ body.is-building #motion-skip {
     margin-left: auto;
   }
 
+  /* 手機控制列｜狀態與進度同一列，下方保留完整的觸控高度。 */
   .motion-dock {
-    width: min(420px, calc(100% - 24px));
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "summary" "controls" "progress";
-    gap: 6px;
-    padding: 8px 9px;
-    bottom: max(10px,env(safe-area-inset-bottom));
-    border-radius: 17px;
+    width: min(360px, calc(100% - 20px));
+    max-width: none;
+    grid-template-columns: auto minmax(32px, 1fr);
+    grid-template-areas: "summary progress" "controls controls";
+    gap: 4px 10px;
+    padding: 6px 7px 5px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    border-color: #344a60;
+    border-radius: 16px;
+    background: #111b28f2;
+    box-shadow: 0 10px 32px #0008, inset 0 1px #c4deff12;
   }
 
   .dock-summary {
-    padding: 0 3px;
-    font-size: .75rem;
+    align-self: center;
+    padding-inline-start: 3px;
+    gap: 7px;
+    font-size: .6875rem;
+    line-height: 1.25;
+  }
+
+  .dock-summary .cursor-dots {
+    display: none;
   }
 
   .layer-count {
-    margin-left: auto;
+    font-size: .6875rem;
   }
 
   .progress-track {
+    align-self: center;
     height: 2px;
   }
 
   .dock-controls {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
     gap: 4px;
   }
 
   .dock-controls button {
-    padding: 0 4px;
+    flex: 0 0 auto;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding: 0 5px;
+    border-radius: 10px;
     font-size: .8125rem;
   }
 
-  #motion-play {
-    min-width: 44px;
+  .dock-controls button:focus-visible {
+    outline-offset: 1px;
   }
 
-  body.is-building #motion-replay {
+  #motion-play {
+    flex: 1 1 auto;
+    min-width: 66px;
+    font-weight: 700;
+  }
+
+  .dock-controls .dock-follow-icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
+  .dock-follow-label,
+  .dock-speed-label,
+  .dock-controls #motion-replay {
     display: none;
   }
 
-  .dock-controls button svg {
-    width: 14px;
-    height: 14px;
+  #motion-auto[aria-pressed=true] {
+    background: #7ddfff14;
+    box-shadow: inset 0 0 0 1px #7ddfff43;
   }
 
-  .cursor-dots i {
-    width: 7px;
-    height: 7px;
+  #motion-speed,
+  #motion-skip {
+    background: #243246;
+  }
+
+  body.is-building:not(.is-playing) .dock-controls #motion-replay {
+    display: flex;
   }
 
   .cursor-label {

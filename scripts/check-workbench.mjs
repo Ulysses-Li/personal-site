@@ -16,7 +16,8 @@ const css = await readFile(new URL('workbench/styles.css', dist), 'utf8');
 const required = [
   'data/site.js', 'data/header.js', 'data/footer.js', 'data/version.js',
   'content.js', 'components/shared.js', 'components/workbench-shell.js',
-  'workbench/content.js', 'workbench/motion.js', 'workbench/farewell-strokes.js', 'workbench/particles.js'
+  'workbench/content.js', 'workbench/motion.js', 'workbench/greeting-strokes.js',
+  'workbench/farewell-strokes.js', 'workbench/particles.js'
 ];
 const source = new Map(await Promise.all(required.map(async path => [path, await readFile(new URL(path, dist), 'utf8')])));
 function localFile(reference) {
@@ -92,14 +93,19 @@ await check('新首頁本機依賴可讀、defer 順序正確，不混載舊 SPA
   before('content.js', 'workbench/content.js');
   before('components/workbench-shell.js', 'workbench/content.js');
   before('workbench/content.js', 'workbench/motion.js');
-  before('workbench/farewell-strokes.js', 'workbench/particles.js');
-  const penData = {};
-  vm.runInNewContext(source.get('workbench/farewell-strokes.js'), { window: penData }, { timeout: 1000 });
-  for (const glyph of ['謝', '觀', '看']) {
-    const strokes = penData.SignatureFarewellStrokes[glyph];
-    assert.ok(Array.isArray(strokes) && strokes.length > 0);
-    assert.ok(strokes.every(stroke => stroke.length > 1 && stroke.every(point =>
-      point.length === 2 && point.every(value => Number.isFinite(value) && value >= 0 && value <= 100))));
+  for (const [path, dataKey, glyphs] of [
+    ['workbench/greeting-strokes.js', 'SignatureGreetingStrokes', '你好，我是Louis。'],
+    ['workbench/farewell-strokes.js', 'SignatureFarewellStrokes', '謝觀看']
+  ]) {
+    before(path, 'workbench/particles.js');
+    const penData = {};
+    vm.runInNewContext(source.get(path), { window: penData }, { timeout: 1000 });
+    for (const glyph of glyphs) {
+      const strokes = penData[dataKey][glyph];
+      assert.ok(Array.isArray(strokes) && strokes.length > 0);
+      assert.ok(strokes.every(stroke => stroke.length > 1 && stroke.every(point =>
+        point.length === 2 && point.every(value => Number.isFinite(value) && value >= 0 && value <= 100))));
+    }
   }
   assert.ok(!paths.includes('app.js') && !paths.includes('components/site-shell.js'));
   assert.ok(!paths.some(path => path.startsWith('experiments/')));
@@ -136,6 +142,7 @@ await check('保留八個語意段落，署名圖層在組裝前隱藏', () => {
   const layers = document.querySelectorAll('[data-build]');
   const groups = document.querySelectorAll('[data-build-group]');
   const signature = document.querySelector('[data-signature]');
+  assert.ok(signature.querySelector('canvas.signature-greeting-ink'));
   assert.equal(layers.length, 42);
   assert.equal(signature.closest('[data-build-group]').dataset.buildGroup, 'contact');
   assert.notEqual(signature.getAttribute('hidden'), null);
@@ -301,7 +308,7 @@ await check('真實外框初始化將舊深鏈導向同站 library 並保留 has
 await check('正式版／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.9.0');
+  assert.equal(version.version, '2.10.0');
   assert.equal(version.updatedAt, '2026-12-01');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');

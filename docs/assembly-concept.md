@@ -1,6 +1,6 @@
 # 工程工作台與多游標組裝維護
 
-更新：2026-12-01，版次 2.9.0。正式首頁為 `dist/index.html`，日常修改使用 `dist/workbench/`。深色知識庫、履歷及作品閱讀頁見 [閱讀頁維護說明](library-pages.md)。原 `dist/experiments/assembly/` 保留作設計過程參考。
+更新：2026-12-01，版次 2.10.0。正式首頁為 `dist/index.html`，日常修改使用 `dist/workbench/`。深色知識庫、履歷及作品閱讀頁見 [閱讀頁維護說明](library-pages.md)。原 `dist/experiments/assembly/` 保留作設計過程參考。
 
 本機瀏覽器與資料回歸見 [QA.md](../QA.md)；工作台結構檢查執行 `node scripts/check-workbench.mjs`，閱讀頁檢查執行 `node scripts/check-library.mjs`。2.1.0 本機 QA 已完成。發布沿用 `lab.cwli.dev` 的 GitHub Pages 流程，部署結果以 GitHub Actions 對應提交及發布後核對為準，本文件不以本機結果宣稱線上成功。
 
@@ -12,9 +12,9 @@
 
 首次開啟根網址或 `#home` 會顯示進站準備畫面。點「開始組裝」或按空白鍵，彩色游標收束後接續既有組裝演出。點「直接進入」或按 Escape 隨即顯示首頁。同一分頁已進入後，重新整理會顯示完整頁面。分享網址、減少動態模式及停用 JavaScript 時直接顯示內容。
 
-進入後可按「看它組裝起來」或控制列「組裝」。控制列提供暫停、繼續、跟隨、速度、略過及重播。Space 播放／暫停、R 重播、A 切換跟隨，1／2／3 分別為 0.75／1／1.5 倍，Escape 略過動畫。焦點在按鈕時保留原生鍵盤操作。
+進入後可按「看它組裝起來」或控制列「組裝」。控制列提供暫停、繼續、跟隨、速度、略過及重播，手機使用單排操作和細進度線。Space 播放／暫停、R 重播、A 切換跟隨，1／2／3 分別為 0.75／1／1.5 倍，Escape 略過動畫。焦點在按鈕時保留原生鍵盤操作。
 
-聯絡區的粒子署名是組裝演出的一層。Type 游標引導箭頭排出 `data/site.js` 的姓名，同一批箭頭隨後散開，接力沿鋼筆墨跡排成「謝謝觀看」。1× 播放在謝幕完成後停留 4.8 秒。時序在 `motion.js` 的 `signatureTiming`。手寫筆畫座標在 `farewell-strokes.js`，並由 `particles.js` 用同一個進度繪製。完成後移動游標或輕點畫布，箭頭短暫散開再回到謝幕字形。直接進入、提前略過或啟用減少動態時，聯絡區直接提供標題與聯絡入口。
+聯絡區開場由鋼筆逐筆寫出「你好，我是 Louis。」。書寫結束後，游標排出 `data/site.js` 的姓名並散場。畫面清空後由鋼筆獨自寫出「謝謝觀看」，1× 播放時停留 4.8 秒。時序在 `motion.js` 的 `signatureTiming`，招呼及謝幕的手寫筆畫分別在 `greeting-strokes.js` 與 `farewell-strokes.js`。直接進入、提前略過或啟用減少動態時，聯絡區直接提供標題與聯絡入口。
 
 ## 正式版檔案
 
@@ -27,6 +27,7 @@
 | `dist/workbench/content.js` | 共用個人資料、案例摘要、工具連結及手機導覽綁定 |
 | `dist/workbench/motion.js` | 進站狀態、多游標、圖層排程、播放控制、跟隨及動態偏好 |
 | `dist/workbench/particles.js` | 個人粒子文字、彈簧運動、手機互動與可見狀態排程 |
+| `dist/workbench/greeting-strokes.js` | 開場中文與 Louis 的鋼筆筆畫座標 |
 | `dist/workbench/farewell-strokes.js` | 鋼筆與箭頭謝幕共用的繁體字筆畫座標 |
 | `scripts/check-particles.mjs` | 執行真實粒子程式，核對靜止、互動歸位、減少動態、離屏／背景與尺寸調整 |
 | `dist/workbench/library.js` | 共用資料的搜尋、分類、清單與全文輸出，閱讀路由、返回狀態、手機選單及列印綁定 |
@@ -48,7 +49,7 @@
 
 ## 動畫與焦點
 
-首頁圖層組裝後，Type 游標依序選取淡紫、薄荷綠及品牌青藍。1× 播放時，兩次換色相隔約 1.15 秒，試色結束或略過演出時保留品牌青藍。色票順序在 `dist/index.html` 的 `#type-swatches`，色彩在 `dist/workbench/styles.css`，停留時間在 `motion.js` 的 `typeTiming`。聯絡區沿用同一條時間軸，`signature:build` 的 0–1 進度組成姓名，1–2 進度接力完成謝幕。
+首頁圖層組裝後，Type 游標依序選取淡紫、薄荷綠及品牌青藍。1× 播放時，兩次換色相隔約 1.15 秒，試色結束或略過演出時保留品牌青藍。色票順序在 `dist/index.html` 的 `#type-swatches`，色彩在 `dist/workbench/styles.css`，停留時間在 `motion.js` 的 `typeTiming`。聯絡區沿用同一條時間軸，`signature:greeting` 驅動開場書寫，`signature:build` 的 0–1 進度組成姓名、1–2 進度使游標散場，`signature:farewell` 驅動謝幕書寫。
 
 動畫以 `[data-build-group]` 分段、`[data-build]` 選取圖層；桌機六個游標、手機三個。新增演出元素時保留語意分組，不必手寫每個游標座標。游標標籤是設計演示角色，不是真實多人連線或AI派工。
 

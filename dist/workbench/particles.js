@@ -1,6 +1,6 @@
 /*
  * 個人游標粒子｜Canvas 2D，由四個游標合力排成姓名。
- * 01 品牌與畫布  02 姓名取樣  03 署名與接力謝幕  04 操作與生命週期。
+ * 01 品牌與畫布  02 姓名取樣  03 鋼筆書寫與游標離場  04 操作與生命週期。
  * 全程由組裝進度驅動；完成後只在滑過／輕點時散開歸位。
  */
 (() => {
@@ -25,11 +25,19 @@
   const nib = new Path2D('M0 0 L-9 -16 L-8 -27 L8 -27 L9 -16 Z');
   const nibShoulder = new Path2D('M-8 -27 L-5 -34 L5 -34 L8 -27 Z');
   const nibSlit = new Path2D('M0 -4 V-18 M-1.8 -19.5 A1.8 1.8 0 1 0 1.8 -19.5 A1.8 1.8 0 1 0 -1.8 -19.5');
+  const greetingCanvas = panel.querySelector('.signature-greeting-ink');
+  const greetingContext = greetingCanvas?.getContext('2d');
+  const greetingSource = window.SignatureGreetingStrokes;
+  const greetingWords = '你好，我是 Louis。';
+  const hasGreeting = greetingContext && validStrokes(Array.from(greetingWords.replace(' ', '')), greetingSource);
   const farewellWords = Array.from('謝謝觀看');
   const farewellSource = window.SignatureFarewellStrokes;
-  const hasFarewell = farewellWords.every(word => Array.isArray(farewellSource?.[word]) && farewellSource[word].length > 0
-    && farewellSource[word].every(stroke => Array.isArray(stroke) && stroke.length >= 2
-      && stroke.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))));
+  const hasFarewell = validStrokes(farewellWords, farewellSource);
+  function validStrokes(words, source) {
+    return words.every(word => Array.isArray(source?.[word]) && source[word].length > 0
+      && source[word].every(stroke => Array.isArray(stroke) && stroke.length >= 2
+        && stroke.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))));
+  }
   const CREW = [
     { color: COLORS[0], entryX: 0.06, entryY: 0.24, sweep: -1 },
     { color: COLORS[1], entryX: 0.23, entryY: 0.91, sweep: 1 },
@@ -48,6 +56,11 @@
   let particles = [];
   let nameLayout = null;
   let farewell = null;
+  let farewellProgress = 0;
+  let greetingLayout = null;
+  let greetingProgress = 0;
+  let greetingWidth = 0;
+  let greetingHeight = 0;
   let particleSize = 0.5;
   let buildProgress = 0;
   let frame = 0;
@@ -160,7 +173,7 @@
         }
       }
     }
-    // 依取樣順序均勻減量，避免超寬視窗讓同一批箭頭在中文筆畫上擠成一團。
+    // 依取樣順序均勻減量，讓超寬視窗的姓名筆畫也保留辨識箭頭的空間。
     const limit = compact.matches ? 56 : 76;
     if (points.length <= limit) return points;
     return Array.from({ length: limit }, (_, index) => points[Math.floor((index + .5) * points.length / limit)]);
@@ -184,7 +197,7 @@
       const worker = Math.min(CREW.length - 1, Math.floor(column));
       return { x: point.x, y: point.y, origin: point, targetX: point.x, targetY: point.y, velocityX: 0, velocityY: 0, worker, offset: column - worker, color: COLORS[index % COLORS.length] };
     });
-    farewell = hasFarewell && particles.length ? arrangeFarewell() : null;
+    farewell = hasFarewell ? arrangeFarewell() : null;
     if (farewell) panel.dataset.farewellReady = 'true';
     else delete panel.dataset.farewellReady;
     resetPositions();
@@ -204,7 +217,7 @@
     const left = (width - side * columns - gap * (columns - 1)) / 2;
     const top = (height - side * rows - gap * (rows - 1)) / 2;
     let duration = 0;
-    const glyphs = farewellWords.map((word, index) => {
+    const strokes = farewellWords.flatMap((word, index) => {
       const x = left + (index % columns) * (side + gap);
       const y = top + Math.floor(index / columns) * (side + gap);
       return farewellSource[word].map(stroke => {
@@ -215,29 +228,10 @@
         });
         const start = duration + Math.max(5, side * .042);
         duration = start + length;
-        return { points, start, end: duration, length };
+        return { points, start, end: duration };
       });
     });
-    const unassigned = [...particles];
-    for (const [index, strokes] of glyphs.entries()) {
-      const count = Math.floor(particles.length * (index + 1) / glyphs.length) - Math.floor(particles.length * index / glyphs.length);
-      const anchors = sparseAnchors(strokes, count);
-      if (anchors.length < count) return null;
-      for (const target of anchors) {
-        // 同一顆游標保留顏色與身分，依距離交接給最近的空位。
-        let nearest = 0;
-        let best = Infinity;
-        unassigned.forEach((particle, i) => {
-          const distance = (particle.origin.x - target.x) ** 2 + (particle.origin.y - target.y) ** 2;
-          if (distance >= best) return;
-          nearest = i;
-          best = distance;
-        });
-        const [particle] = unassigned.splice(nearest, 1);
-        particle.relay = { x: target.x, y: target.y, time: target.time / duration };
-      }
-    }
-    return { strokes: glyphs.flat(), duration, side };
+    return { strokes, duration, side };
   }
   function strokePoint(points, distance) {
     const index = points.findIndex(point => point.distance >= distance);
@@ -247,25 +241,138 @@
     const u = phase(distance, a.distance, b.distance);
     return { x: mix(a.x, b.x, u), y: mix(a.y, b.y, u) };
   }
-  function sparseAnchors(strokes, count) {
-    const candidates = strokes.flatMap(({ points, start, length }) => {
-      const steps = Math.max(1, Math.ceil(length / 6));
-      return Array.from({ length: steps + 1 }, (_, i) => {
-        const distance = length * i / steps;
-        return { ...strokePoint(points, distance), time: start + distance, spacing: Infinity };
-      });
+  // 招呼用同一支筆尖。每個字保留原筆畫比例，窄螢幕按語意分行。
+  function resizeGreeting() {
+    const box = greetingCanvas.getBoundingClientRect();
+    const nextWidth = Math.round(box.width);
+    const nextHeight = Math.round(box.height);
+    if (!nextWidth || !nextHeight) return;
+    const density = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelWidth = Math.round(nextWidth * density);
+    if (nextWidth === greetingWidth && nextHeight === greetingHeight && pixelWidth === greetingCanvas.width) return;
+    greetingWidth = nextWidth;
+    greetingHeight = nextHeight;
+    greetingCanvas.width = pixelWidth;
+    greetingCanvas.height = Math.round(nextHeight * density);
+    const lines = nextWidth < 440 ? ['你好，', '我是 Louis。'] : [greetingWords];
+    const words = lines.map(line => {
+      let advance = 0;
+      const glyphs = [];
+      for (const char of line) {
+        if (char === ' ') {
+          advance += .25;
+          continue;
+        }
+        const strokes = greetingSource[char];
+        const xs = strokes.flat().map(point => point[0]);
+        const left = Math.min(...xs) / 100;
+        const inkWidth = Math.max(...xs) / 100 - left;
+        glyphs.push({ x: advance - left, strokes });
+        advance += inkWidth + .12;
+      }
+      return { glyphs, advance: advance - .12 };
     });
-    const selected = [];
-    while (selected.length < count && candidates.length) {
-      let best = 0;
-      for (let i = 1; i < candidates.length; i++) if (candidates[i].spacing > candidates[best].spacing) best = i;
-      const [point] = candidates.splice(best, 1);
-      selected.push(point);
-      for (const other of candidates) other.spacing = Math.min(other.spacing, (other.x - point.x) ** 2 + (other.y - point.y) ** 2);
+    const lineHeight = lines.length === 2 ? 1.2 : 1;
+    const textHeight = 1 + (lines.length - 1) * lineHeight;
+    const size = Math.min(82, (nextWidth - 36) / Math.max(...words.map(line => line.advance)), (nextHeight - 23) / textHeight);
+    if (size < 18) {
+      greetingLayout = null;
+      delete panel.dataset.greetingReady;
+      return;
     }
-    return selected.sort((a, b) => a.time - b.time);
+    const top = (nextHeight - size * textHeight) / 2 + 3;
+    let duration = 0;
+    let previous;
+    const strokes = words.flatMap(({ glyphs, advance }, row) => {
+      const left = (nextWidth - size * advance) / 2;
+      return glyphs.flatMap(glyph => glyph.strokes.map(stroke => {
+        let length = 0;
+        const points = stroke.map(([px, py], i) => {
+          if (i) length += Math.hypot(px - stroke[i - 1][0], py - stroke[i - 1][1]) * size / 100;
+          return { x: left + (glyph.x + px / 100) * size, y: top + (row * lineHeight + py / 100) * size, distance: length };
+        });
+        const target = points[0];
+        const distance = previous ? Math.hypot(previous.x - target.x, previous.y - target.y) : 0;
+        const start = duration + Math.min(26, 7 + distance * .27);
+        duration = start + length;
+        previous = points.at(-1);
+        return { points, start, end: duration };
+      }));
+    });
+    greetingLayout = { strokes, duration, size };
+    panel.dataset.greetingReady = 'true';
+    drawGreeting();
   }
-
+  function drawGreeting() {
+    if (!greetingLayout) return;
+    const ctx = greetingContext;
+    const density = greetingCanvas.width / greetingWidth;
+    ctx.setTransform(density, 0, 0, density, 0, 0);
+    ctx.clearRect(0, 0, greetingWidth, greetingHeight);
+    if (!greetingProgress) return;
+    const time = phase(greetingProgress, .085, .91) * greetingLayout.duration;
+    let point;
+    let tangent = 0;
+    let target;
+    let previous;
+    let lift = 0;
+    ctx.beginPath();
+    for (const { points, start, end } of greetingLayout.strokes) {
+      if (time < start) {
+        target = points[0];
+        const glide = previous ? smooth(phase(time, previous.end, start)) : 1;
+        lift = Math.sin(glide * Math.PI);
+        point = previous ? {
+          x: mix(previous.point.x, target.x, glide),
+          y: mix(previous.point.y, target.y, glide) - lift * 5
+        } : target;
+        break;
+      }
+      const distance = Math.min(time, end) - start;
+      ctx.moveTo(points[0].x, points[0].y);
+      for (const inkPoint of points.slice(1)) {
+        if (inkPoint.distance >= distance) break;
+        ctx.lineTo(inkPoint.x, inkPoint.y);
+      }
+      point = strokePoint(points, distance);
+      ctx.lineTo(point.x, point.y);
+      previous = { point, end };
+      if (time < end) {
+        const ahead = strokePoint(points, Math.min(end - start, distance + 4));
+        const behind = strokePoint(points, Math.max(0, distance - 4));
+        const travel = Math.hypot(ahead.x - behind.x, ahead.y - behind.y);
+        tangent = travel ? (ahead.x - behind.x) / travel : 0;
+        break;
+      }
+    }
+    ctx.strokeStyle = '#eaf6ff';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(2, greetingLayout.size * .042);
+    ctx.stroke();
+    if (!point || greetingProgress >= .98) return;
+    // 提筆時標記下一個落點，落下才畫出筆墨。
+    if (target) {
+      ctx.globalAlpha = .48;
+      ctx.strokeStyle = '#91e8fb';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(target.x - 4, target.y);
+      ctx.lineTo(target.x + 4, target.y);
+      ctx.moveTo(target.x, target.y - 4);
+      ctx.lineTo(target.x, target.y + 4);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    const entry = smooth(phase(greetingProgress, .015, .085));
+    const leave = smooth(phase(greetingProgress, .915, .98));
+    const spaceToRight = phase(greetingWidth - point.x, 13, 44);
+    const tilt = (.76 + (1 - phase(point.y, 18, 42)) * .56 + tangent * .16 + lift * .13) * spaceToRight;
+    paintNib(ctx, density, {
+      x: point.x + (1 - entry) * -18 + leave * Math.min(16, (greetingWidth - point.x) / 2),
+      y: point.y - (1 - entry) * 9 - leave * 13
+    }, compact.matches ? .76 : 1, tilt, entry * (1 - leave));
+  }
   // 03｜同一進度驅動進場、鞠躬、四區分工與謝幕，能暫停和重播。
   function paintCursor(density, x, y, size, color, opacity = 1, angle = 0) {
     const scale = density * size;
@@ -337,9 +444,13 @@
     const density = canvas.width / width;
     context.setTransform(density, 0, 0, density, 0, 0);
     context.clearRect(0, 0, width, height);
+    if (buildProgress === 2) {
+      if (farewell && farewellProgress > 0) drawFarewell(density);
+      return;
+    }
     if (buildProgress === 0 || !particles.length) return;
-    if (buildProgress > 1 && farewell) {
-      drawFarewell(density, buildProgress - 1);
+    if (buildProgress > 1) {
+      drawScatter(density, buildProgress - 1);
       return;
     }
 
@@ -363,24 +474,21 @@
     if (assembling) drawCrew(density, work);
     context.globalAlpha = 1;
   }
-  // 04｜先離開姓名，再依鋼筆走過的時間接力。一路使用原本那批彩色游標。
-  function relayPoint(particle, index, progress) {
-    if (progress >= 1) return particle;
-    const { origin, relay } = particle;
-    const order = (index * .61803398875) % 1;
-    const angle = index * 2.399963;
-    const edge = particleSize * 11;
-    const spreadX = Math.max(edge, Math.min(width - edge, origin.x + Math.cos(angle) * width * (.12 + order * .06)));
-    const spreadY = Math.max(edge, Math.min(height - edge, origin.y + Math.sin(angle) * height * (.21 + order * .09)));
-    const outbound = .21 + order * .05;
-    if (progress < outbound) {
-      const u = smooth(phase(progress, order * .045, outbound));
-      return { x: mix(origin.x, spreadX, u), y: mix(origin.y, spreadY, u) };
-    }
-    const settle = .39 + relay.time * .59;
-    const start = Math.max(outbound, settle - (.30 + order * .04));
-    const u = smooth(phase(progress, start, settle));
-    return { x: mix(spreadX, relay.x, u), y: mix(spreadY, relay.y, u) };
+  // 姓名游標各自離場，全部消失後才交給鋼筆。
+  function drawScatter(density, progress) {
+    context.lineWidth = .85;
+    context.strokeStyle = '#f4f8ffec';
+    particles.forEach(({ origin, color }, index) => {
+      const order = (index * .61803398875) % 1;
+      const angle = index * 2.399963;
+      const travel = smooth(phase(progress, order * .11, 1));
+      const opacity = 1 - smooth(phase(progress, .28 + order * .2, .87 + order * .13));
+      if (opacity <= 0) return;
+      const x = origin.x + Math.cos(angle) * width * (.22 + order * .07) * travel;
+      const y = origin.y + Math.sin(angle) * height * (.30 + order * .12) * travel;
+      paintCursor(density, x, y, particleSize, color, opacity);
+    });
+    context.globalAlpha = 1;
   }
   function drawFarewellInk(density, progress) {
     const time = phase(progress, .20, .90) * farewell.duration;
@@ -419,37 +527,33 @@
     const entrance = smooth(phase(progress, .13, .21));
     const exit = smooth(phase(progress, .89, .96));
     const angle = .67 + (1 - phase(point.y, 19, 43)) * .5;
-    const scale = density * (compact.matches ? .9 : 1.17);
+    const offset = (1 - entrance) * -24 + exit * 18;
+    paintNib(context, density, { x: point.x + offset, y: point.y - Math.abs(offset) }, compact.matches ? .9 : 1.17, angle, entrance * (1 - exit));
+  }
+  function paintNib(ctx, density, point, size, angle, opacity) {
+    const scale = density * size;
     const cosine = Math.cos(angle) * scale;
     const sine = Math.sin(angle) * scale;
-    const offset = (1 - entrance) * -24 + exit * 18;
-    context.setTransform(cosine, sine, -sine, cosine, (point.x + offset) * density, (point.y - Math.abs(offset)) * density);
-    context.globalAlpha = entrance * (1 - exit);
-    context.lineWidth = 1;
-    context.fillStyle = '#e8c48e';
-    context.strokeStyle = '#fff2ce';
-    context.fill(nib);
-    context.stroke(nib);
-    context.fillStyle = '#49556e';
-    context.fill(nibShoulder);
-    context.stroke(nibShoulder);
-    context.strokeStyle = '#665132';
-    context.stroke(nibSlit);
-    context.globalAlpha = 1;
+    ctx.setTransform(cosine, sine, -sine, cosine, point.x * density, point.y * density);
+    ctx.globalAlpha = opacity;
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#e8c48e';
+    ctx.strokeStyle = '#fff2ce';
+    ctx.fill(nib);
+    ctx.stroke(nib);
+    ctx.fillStyle = '#49556e';
+    ctx.fill(nibShoulder);
+    ctx.stroke(nibShoulder);
+    ctx.strokeStyle = '#665132';
+    ctx.stroke(nibSlit);
+    ctx.globalAlpha = 1;
   }
-  function drawFarewell(density, progress) {
-    const penPoint = drawFarewellInk(density, progress);
-    context.lineWidth = .85;
-    context.strokeStyle = '#f4f8ffec';
-    particles.forEach((particle, index) => {
-      const { x, y } = relayPoint(particle, index, progress);
-      paintCursor(density, x, y, particleSize, particle.color);
-    });
-    if (penPoint && progress > .13 && progress < .96) drawPen(density, penPoint, progress);
-    context.globalAlpha = 1;
+  function drawFarewell(density) {
+    const penPoint = drawFarewellInk(density, farewellProgress);
+    if (penPoint && farewellProgress > .13 && farewellProgress < .96) drawPen(density, penPoint, farewellProgress);
   }
   function available() {
-    return (buildProgress === 1 || buildProgress === 2) && visible && !document.hidden && !assemblyBusy && !reducedMotion.matches && particles.length > 0;
+    return buildProgress === 1 && visible && !document.hidden && !assemblyBusy && !reducedMotion.matches && particles.length > 0;
   }
   function updateState() {
     panel.dataset.state = reducedMotion.matches ? 'reduced' : assemblyBusy ? 'assembly' : document.hidden ? 'background' : !visible ? 'offscreen' : frame ? 'interacting' : 'idle';
@@ -465,9 +569,8 @@
   }
   function resetPositions() {
     particles.forEach(particle => {
-      const target = buildProgress === 2 && farewell ? particle.relay : particle.origin;
-      particle.x = particle.targetX = target.x;
-      particle.y = particle.targetY = target.y;
+      particle.x = particle.targetX = particle.origin.x;
+      particle.y = particle.targetY = particle.origin.y;
       particle.velocityX = 0;
       particle.velocityY = 0;
     });
@@ -532,12 +635,19 @@
   stage.addEventListener('pointercancel', () => { pointer.until = 0; });
   panel.addEventListener('signature:build', ({ detail }) => {
     if (!Number.isFinite(detail)) return;
-    const next = Math.max(0, Math.min(farewell ? 2 : 1, detail));
+    const next = Math.max(0, Math.min(2, detail));
     if (next === buildProgress) return;
-    const wasFinished = buildProgress === 2;
+    const startsExit = buildProgress <= 1 && next > 1;
     buildProgress = next;
-    if (next === 0 || next === 2 || wasFinished) stopMotion();
+    if (next === 0 || startsExit) stopMotion();
     else draw();
+  });
+  panel.addEventListener('signature:farewell', ({ detail }) => {
+    if (!Number.isFinite(detail)) return;
+    const next = unit(detail);
+    if (next === farewellProgress) return;
+    farewellProgress = next;
+    if (buildProgress === 2) draw();
   });
   reducedMotion.addEventListener('change', stopMotion);
   document.addEventListener('visibilitychange', stopMotion);
@@ -554,4 +664,15 @@
   }, { threshold: 0.05 }).observe(stage);
   new ResizeObserver(resize).observe(stage);
   resize();
+  if (hasGreeting) {
+    panel.addEventListener('signature:greeting', ({ detail }) => {
+      if (!Number.isFinite(detail)) return;
+      const next = unit(detail);
+      if (next === greetingProgress) return;
+      greetingProgress = next;
+      drawGreeting();
+    });
+    new ResizeObserver(resizeGreeting).observe(greetingCanvas);
+    resizeGreeting();
+  }
 })();

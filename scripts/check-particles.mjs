@@ -9,6 +9,7 @@ import vm from 'node:vm';
 
 const source = await readFile(new URL('../dist/workbench/particles.js', import.meta.url), 'utf8');
 const strokes = await readFile(new URL('../dist/workbench/farewell-strokes.js', import.meta.url), 'utf8');
+const greetingStrokes = await readFile(new URL('../dist/workbench/greeting-strokes.js', import.meta.url), 'utf8');
 
 function element() {
   const listeners = new Map();
@@ -25,7 +26,7 @@ function element() {
   };
 }
 
-function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, revealed = true, farewell = false, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
+function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, revealed = true, farewell = false, greeting = false, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
   let now = 0;
   let nextFrame = 0;
   const scheduled = new Map();
@@ -75,9 +76,30 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
     stroke() {}
   };
   const canvas = { width: 0, height: 0, getContext: () => contextAvailable ? context : null, getBoundingClientRect: () => ({ ...box }) };
+  const greetingInk = [];
+  let greetingNib;
+  let greetingTransform;
+  const greetingBox = { width, height: compact ? 126 : 145 };
+  const greetingContext = {
+    setTransform(...values) { greetingTransform = values; },
+    clearRect() { greetingInk.length = 0; greetingNib = null; },
+    beginPath() {},
+    moveTo() {},
+    lineTo(x, y) { greetingInk.push({ x, y, color: this.strokeStyle }); },
+    fill(path) {
+      if (!path.source.startsWith('M0 0')) return;
+      const density = greetingCanvas.width / greetingBox.width;
+      greetingNib = greetingTransform.map(value => value / density);
+    },
+    stroke() {}
+  };
+  const greetingCanvas = greeting ? {
+    width: 0, height: 0, getContext: () => contextAvailable ? greetingContext : null,
+    getBoundingClientRect: () => ({ ...greetingBox })
+  } : null;
   panel.querySelector = selector => {
     queries.push(selector);
-    return { '.particle-stage': stage, '.particle-fallback': fallback }[selector] ?? null;
+    return { '.particle-stage': stage, '.particle-fallback': fallback, '.signature-greeting-ink': greetingCanvas }[selector] ?? null;
   };
   const document = element();
   document.body = body;
@@ -125,8 +147,8 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   const observers = {};
   function observer(type) {
     return class {
-      constructor(callback) { observers[type] = callback; }
-      observe() {}
+      constructor(callback) { this.callback = callback; }
+      observe(target) { observers[target === greetingCanvas ? 'greetingResize' : type] = this.callback; }
     };
   }
   class Path2D {
@@ -147,16 +169,21 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   };
   sandbox.window = sandbox;
   if (farewell) vm.runInNewContext(strokes, sandbox, { timeout: 1000, filename: 'workbench/farewell-strokes.js' });
+  if (greeting) vm.runInNewContext(greetingStrokes, sandbox, { timeout: 1000, filename: 'workbench/greeting-strokes.js' });
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: 'workbench/particles.js' });
   const build = detail => panel.emit('signature:build', { detail });
   if (revealed) build(1);
   const snapshot = () => sprites.map(({ x, y }) => [x, y]);
   return {
-    panel, canvas, fallback, queries, box, sprites, layouts,
+    panel, canvas, fallback, queries, box, sprites, layouts, greetingInk, greetingCanvas, greetingBox,
     layout: () => layouts.at(-1) ?? [],
     build, pending: () => scheduled.size,
     ink: () => inkSegments,
     pen: () => pen,
+    writeFarewell(detail) { panel.emit('signature:farewell', { detail }); },
+    greet(detail) { panel.emit('signature:greeting', { detail }); },
+    greetingNib: () => greetingNib,
+    resizeGreeting(width) { greetingBox.width = width; observers.greetingResize(); },
     draws: () => draws,
     snapshot,
     visible(value) { observers.intersection([{ isIntersecting: value }]); },
@@ -478,7 +505,7 @@ check('署名箭頭保留留白，窄舞台分兩行置中且逐行取樣', () =
   }
 });
 
-check('同一批放大游標離開姓名，沿鋼筆走過的筆畫接力，手機與桌機均可歸位', () => {
+check('箭頭離場與鋼筆謝幕分開，只有箭頭完全離開才顯示筆畫', () => {
   for (const dimensions of [{ width: 1240, height: 315 }, { compact: true, width: 265, height: 240 }, { compact: true, width: 375, height: 240 }]) {
     const app = boot({ farewell: true, ...dimensions });
     assert.equal(app.panel.dataset.farewellReady, 'true');
@@ -486,56 +513,104 @@ check('同一批放大游標離開姓名，沿鋼筆走過的筆畫接力，手�
     const identity = app.sprites.map(({ color, size }) => [color, size]);
     const name = app.snapshot();
     assert.equal(app.ink(), 0);
+    app.writeFarewell(.43);
+    assert.deepEqual(app.snapshot(), name, '謝幕事件提早送到時維持姓名隊形');
+    assert.ok(!app.pen());
+    assert.equal(app.ink(), 0);
     app.build(1.12);
     assert.ok(differs(name, app.snapshot()), '名字先解散成飛行的游標');
+    assert.ok(!app.pen());
     assert.equal(app.ink(), 0);
     assert.deepEqual(app.sprites.map(({ color, size }) => [color, size]), identity);
-    app.build(1.43);
+    app.writeFarewell(0);
+    app.build(1.72);
+    assert.ok(app.sprites.some(({ opacity }) => opacity > 0 && opacity < 1));
+    assert.ok(!app.pen());
+    assert.equal(app.ink(), 0);
+    app.build(2);
+    assert.equal(app.sprites.length, 0);
+    assert.ok(!app.pen());
+    assert.equal(app.ink(), 0);
+    app.writeFarewell(.43);
+    assert.equal(app.sprites.length, 0);
     assert.ok(app.pen());
     assert.ok(app.ink() > 0);
     const inkPart = app.ink();
-    app.build(1.72);
+    app.writeFarewell(.72);
     assert.ok(app.ink() > inkPart);
-    const mid = app.snapshot();
+    assert.equal(app.sprites.length, 0);
+    const mid = app.ink();
     app.step(12000);
-    assert.deepEqual(app.snapshot(), mid);
+    assert.equal(app.ink(), mid);
     assert.equal(app.pending(), 0);
-    app.build(2);
+    app.writeFarewell(1);
     assert.ok(!app.pen());
     assert.ok(app.ink() > inkPart);
-    assert.deepEqual(app.sprites.map(({ color, size }) => [color, size]), identity);
-    const settled = app.snapshot();
-    assert.ok(differs(settled, name));
-    assert.ok(settled.every(([x, y]) => x > 0 && x < app.box.width && y > 0 && y < app.box.height));
-    for (const [index, arrow] of app.sprites.entries()) {
-      assert.ok(app.sprites.slice(index + 1).every(other =>
-        Math.abs(other.x - arrow.x) >= 9 * arrow.size || Math.abs(other.y - arrow.y) >= 13.5 * arrow.size
-      ), '謝幕隊形的箭頭中心需留出空間，避免重疊成實線');
-    }
-    if (dimensions.compact) {
-      for (const left of [true, false]) {
-        for (const top of [true, false]) {
-          assert.ok(settled.some(([x, y]) => (x < app.box.width / 2) === left && (y < app.box.height / 2) === top));
-        }
-      }
-    }
+    assert.equal(app.sprites.length, 0);
+    const complete = app.ink();
     app.pointer('pointerdown', dimensions.compact ? 'touch' : 'mouse');
-    assert.equal(app.pending(), 1);
-    settle(app);
-    assert.deepEqual(app.snapshot(), settled);
+    assert.equal(app.pending(), 0);
+    assert.equal(app.ink(), complete);
+    app.writeFarewell(0);
     app.build(0);
     assert.equal(app.sprites.length, 0);
     assert.equal(app.ink(), 0);
     app.build(1);
     assert.deepEqual(app.snapshot(), name);
   }
+  const withoutName = boot({ farewell: true, sampleAvailable: false });
+  assert.ok(!withoutName.panel.classList.contains('is-ready'));
+  assert.equal(withoutName.panel.dataset.farewellReady, 'true');
+  withoutName.build(2);
+  withoutName.writeFarewell(1);
+  assert.ok(withoutName.ink() > 0);
+  assert.equal(withoutName.sprites.length, 0);
+
   const fallback = boot();
-  const name = fallback.snapshot();
   assert.ok(!fallback.panel.dataset.farewellReady);
   fallback.build(2);
-  assert.deepEqual(fallback.snapshot(), name);
+  fallback.writeFarewell(1);
+  assert.equal(fallback.sprites.length, 0);
   assert.equal(fallback.ink(), 0);
 });
 
-console.log(`\n游標粒子生命週期：${passed}/12 組通過。`);
+check('招呼逐筆書寫，提筆可定位而且重播會重置；窄手機以兩行呈現', () => {
+  for (const dimensions of [{ width: 1240 }, { width: 265, compact: true }]) {
+    const app = boot({ ...dimensions, farewell: true, greeting: true });
+    const initialName = app.snapshot();
+    assert.equal(app.panel.dataset.greetingReady, 'true');
+    assert.equal(app.greetingCanvas.width, dimensions.width * 2);
+    assert.equal(app.greetingInk.length, 0);
+    app.greet(.04);
+    const approach = app.greetingNib();
+    assert.ok(approach?.every(Number.isFinite));
+    assert.ok(app.greetingInk.length > 0, '提筆階段先顯示定位提示');
+    app.greet(.3);
+    assert.ok(app.greetingNib());
+    assert.notDeepEqual(app.greetingNib(), approach);
+    const partial = app.greetingInk.map(point => [point.x, point.y]);
+    app.step(12000);
+    assert.deepEqual(app.greetingInk.map(point => [point.x, point.y]), partial, '停住時不能靠獨立時鐘繼續書寫');
+    assert.equal(app.pending(), 0);
+    app.greet(1);
+    assert.equal(app.greetingNib(), null);
+    assert.ok(app.greetingInk.length > partial.length);
+    assert.ok(app.greetingInk.every(({ x, y }) => x > 0 && x < dimensions.width && y > 0 && y < app.greetingBox.height));
+    if (dimensions.compact) {
+      assert.ok(app.greetingInk.some(({ y }) => y < 51) && app.greetingInk.some(({ y }) => y > 76), '窄手機兩行分開');
+      app.resizeGreeting(375);
+      assert.equal(app.greetingCanvas.width, 750);
+      assert.ok(app.greetingInk.every(({ x, y }) => x > 0 && x < 375 && y > 0 && y < app.greetingBox.height));
+    }
+    assert.deepEqual(app.snapshot(), initialName);
+    app.greet(0);
+    assert.equal(app.greetingInk.length, 0);
+    assert.equal(app.greetingNib(), null);
+    assert.equal(app.pending(), 0);
+  }
+  assert.notEqual(boot().panel.dataset.greetingReady, 'true');
+  assert.notEqual(boot({ greeting: true, contextAvailable: false }).panel.dataset.greetingReady, 'true');
+});
+
+console.log(`\n游標粒子生命週期：${passed}/13 組通過。`);
 console.log('範圍：真實腳本的組裝繪製、靜態／短互動、排程、字寬設定與生命週期。實際字型外觀與觸控於瀏覽器驗收。');

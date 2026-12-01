@@ -15,19 +15,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="workbench/styles.css?v=2.9.0">
+  <link rel="stylesheet" href="workbench/styles.css?v=2.10.0">
   <link rel="stylesheet" href="workbench/arrival.css?v=2.2.0">
   <script src="data/site.js" defer></script>
-  <script src="data/header.js?v=2.9.0" defer></script>
-  <script src="data/footer.js?v=2.9.0" defer></script>
-  <script src="data/version.js?v=2.9.0" defer></script>
+  <script src="data/header.js?v=2.10.0" defer></script>
+  <script src="data/footer.js?v=2.10.0" defer></script>
+  <script src="data/version.js?v=2.10.0" defer></script>
   <script src="content.js" defer></script>
   <script src="components/shared.js" defer></script>
-  <script src="components/workbench-shell.js?v=2.9.0" defer></script>
+  <script src="components/workbench-shell.js?v=2.10.0" defer></script>
   <script src="workbench/content.js" defer></script>
-  <script src="workbench/motion.js?v=2.9.0" defer></script>
-  <script src="workbench/farewell-strokes.js?v=2.9.0" defer></script>
-  <script src="workbench/particles.js?v=2.9.0" defer></script>
+  <script src="workbench/motion.js?v=2.10.0" defer></script>
+  <script src="workbench/greeting-strokes.js?v=2.10.0" defer></script>
+  <script src="workbench/farewell-strokes.js?v=2.10.0" defer></script>
+  <script src="workbench/particles.js?v=2.10.0" defer></script>
 </head>
 <body class="workbench-site">
   <!-- 進站準備｜由 JavaScript showModal 開啟；無 JavaScript 時保持原生關閉。 -->
@@ -133,6 +134,7 @@
     <section id="contact" class="contact section-shell section-gap" data-build-group="contact" aria-labelledby="contact-title">
       <div class="particle-panel" data-build data-signature aria-hidden="true" hidden>
         <div class="signature-message">
+          <canvas class="signature-greeting-ink" aria-hidden="true"></canvas>
           <p class="signature-greeting"><span class="signature-word"><span class="signature-glyph">你</span><span class="signature-glyph">好</span><span class="signature-glyph">，</span></span><span class="signature-word"><span class="signature-glyph">我</span><span class="signature-glyph">是</span></span> <span class="signature-word"><span class="signature-glyph">L</span><span class="signature-glyph">o</span><span class="signature-glyph">u</span><span class="signature-glyph">i</span><span class="signature-glyph">s</span><span class="signature-glyph">。</span></span></p>
           <p class="signature-thanks"><span class="signature-word"><span class="signature-glyph">謝</span><span class="signature-glyph">謝</span></span><span class="signature-word"><span class="signature-glyph">觀</span><span class="signature-glyph">看</span><span class="signature-glyph">！</span></span></p>
         </div>
@@ -150,7 +152,7 @@
     <div class="progress-track" role="progressbar" aria-label="組裝進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="motion-progress"></span></div>
     <div class="dock-controls">
       <button type="button" id="motion-play" aria-label="播放組裝動畫（空白鍵）"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg><span class="dock-play-label">組裝</span></button>
-      <button type="button" id="motion-auto" aria-pressed="true" title="切換自動跟隨（A）">跟隨開</button>
+      <button type="button" id="motion-auto" aria-pressed="true" aria-label="自動畫面跟隨：已開啟（A 切換）" title="切換自動跟隨（A）"><svg class="dock-follow-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5a1 1 0 0 0-1 1v3m12-4h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m12-4v3a1 1 0 0 1-1 1h-3"/><circle cx="12" cy="12" r="3"/><path class="dock-follow-off" d="m5 19 14-14"/></svg><span class="dock-follow-label">跟隨開</span></button>
       <button type="button" id="motion-speed" aria-label="播放速度，目前 1 倍"><span class="dock-speed-label">速度</span><span class="dock-speed-value">1×</span></button>
       <button type="button" id="motion-skip" aria-label="略過動畫，直接瀏覽（Escape）" title="直接瀏覽">略過</button>
       <button type="button" id="motion-replay" aria-label="重新播放組裝動畫（R）" title="重播"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1-1 5M5 4v5h5"/></svg></button>

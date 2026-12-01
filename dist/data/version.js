@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.9.0',
+  version: '2.10.0',
   updatedAt: '2026-12-01',
-  summary: '署名箭頭散開並沿著鋼筆墨跡接力排成謝謝觀看，延長謝幕閱讀時間。'
+  summary: '鋼筆獨自寫開場與謝幕，滑鼠箭頭在兩段書寫之間排名字和散場。'
 };
