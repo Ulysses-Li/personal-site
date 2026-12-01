@@ -349,7 +349,6 @@ h2 {
   object-fit: cover;
   object-position: 50% 48%;
   border-radius: 50%;
-  filter: grayscale(1);
   border: 1px solid #6e8ca448;
 }
 

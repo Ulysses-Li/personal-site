@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.1.0',
+  version: '2.1.1',
   updatedAt: '2026-12-01',
-  summary: '技術知識庫、個人履歷與作品詳情統一深色閱讀介面及手機操作，保留白底列印與舊版備份。'
+  summary: '首頁個人頭像恢復原圖色彩。'
 };
