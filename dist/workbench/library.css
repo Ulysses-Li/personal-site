@@ -1,0 +1,1072 @@
+/*
+ * 深色知識庫、作品詳情與個人履歷。
+ * 先載入workbench/styles.css，再載入本檔；只調整.library-site頁面。
+ */
+
+/* 01｜共用版面、字級與可見性：沿用工作台的藍色與系統字型。 */
+.library-site {
+  --library-surface: #0e141d;
+  --library-surface-hover: #121d2a;
+  --library-text-soft: #bec9d7;
+  --library-border: #304052;
+}
+
+.library-site [hidden] {
+  display: none !important;
+}
+
+.library-site .library-main {
+  min-height: calc(100svh - 260px);
+  padding-top: 64px;
+  padding-bottom: 96px;
+}
+
+.library-site .library-view {
+  min-width: 0;
+}
+
+.library-site .library-heading {
+  max-width: 900px;
+  margin-bottom: 38px;
+}
+
+.library-site .library-heading h1 {
+  margin-top: 18px;
+  font-size: clamp(36px, 4.5vw, 60px);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.library-site .library-heading > p:not(.eyebrow) {
+  max-width: 48em;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.9;
+}
+
+.library-site .button {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.library-site :is(button, a, input, summary):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+
+.library-site :is(.resume-contact, .reader-body, .reader-aside, .reader-end) a {
+  overflow-wrap: anywhere;
+}
+
+.library-site .site-footer {
+  padding-bottom: max(36px, env(safe-area-inset-bottom));
+}
+
+.library-site .site-footer a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.library-site .site-header nav a[aria-current="page"] {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+
+/* 02｜知識搜尋與篩選：輸入保持16px，手機篩選列可水平捲動。 */
+.library-site .knowledge-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 16px;
+  align-items: end;
+  margin-bottom: 22px;
+}
+
+.library-site .search-field {
+  min-width: 0;
+}
+
+.library-site .search-field label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--library-text-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.library-site .search-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  border: 1px solid var(--library-border);
+  border-radius: 5px;
+  background: var(--library-surface);
+  padding: 12px 16px;
+  color: var(--ink);
+  font: 16px/1.6 var(--body);
+}
+
+.library-site .search-field input::placeholder {
+  color: #8294aa;
+  opacity: 1;
+}
+
+.library-site #reset-search {
+  min-height: 52px;
+}
+
+.library-site .filter-list {
+  min-width: 0;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.library-site .filter-button {
+  min-height: 44px;
+  flex: 0 0 auto;
+  border: 1px solid var(--library-border);
+  border-radius: 5px;
+  background: transparent;
+  padding: 9px 16px;
+  color: var(--library-text-soft);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: nowrap;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.library-site .filter-button[aria-pressed="true"],
+.library-site .filter-button.is-active {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--bg);
+}
+
+.library-site .filter-button:focus-visible {
+  outline-offset: -4px;
+}
+
+.library-site #results-count {
+  margin-bottom: 22px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 03｜知識卡片：整張卡可操作，不截斷標題與範本說明。 */
+.library-site .knowledge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.library-site .note-card {
+  min-width: 0;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--library-surface);
+  padding: 28px;
+  color: var(--ink);
+  text-align: left;
+  transition: transform .2s ease, background .2s ease, border-color .2s ease;
+}
+
+.library-site .note-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  color: var(--blue);
+  font: 14px/1.6 var(--mono);
+}
+
+.library-site .note-card h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: -.015em;
+}
+
+.library-site .note-card > p {
+  color: var(--library-text-soft);
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.library-site .tag-list {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.library-site .tag {
+  max-width: 100%;
+  border: 1px solid #304459;
+  border-radius: 4px;
+  background: #112030;
+  padding: 5px 10px;
+  color: #c6dfef;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.library-site .note-card-footer {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  color: var(--blue);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.library-site .empty-state {
+  border: 1px dashed var(--library-border);
+  border-radius: 8px;
+  background: var(--library-surface);
+  padding: 48px 28px;
+  text-align: center;
+}
+
+.library-site .empty-state h2 {
+  font-size: 24px;
+  line-height: 1.6;
+}
+
+.library-site .empty-state p {
+  max-width: 42em;
+  margin: 14px auto 24px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.library-site .library-notice {
+  margin-top: 32px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  border-radius: 4px;
+  background: #101b27;
+  padding: 20px 24px;
+  color: var(--library-text-soft);
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.library-site .library-notice :is(h2, strong) {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.library-site .library-notice p + p,
+.library-site .library-notice strong + p {
+  margin-top: 8px;
+}
+
+/* 04｜作品索引：真實畫面與案例說明沿同一張連結卡排列。 */
+.library-site .project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.library-site .project-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--library-surface);
+  transition: transform .2s ease, background .2s ease, border-color .2s ease;
+}
+
+.library-site .project-card-media {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 11;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: #152536;
+  color: var(--blue);
+  font-family: var(--mono);
+}
+
+.library-site .project-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.library-site .project-card-placeholder {
+  min-height: 160px;
+  aspect-ratio: 16 / 7;
+  padding: 24px;
+  background: #111d2a;
+}
+
+.library-site .project-card-placeholder > span {
+  border: 1px solid var(--library-border);
+  border-radius: 4px;
+  padding: 8px 14px;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: .05em;
+}
+
+.library-site .project-card-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+
+.library-site .project-card-body > .eyebrow {
+  font-size: 14px;
+  letter-spacing: .045em;
+}
+
+.library-site .project-card-body h2 {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -.02em;
+}
+
+.library-site .project-card-body > p:not(.eyebrow) {
+  color: var(--library-text-soft);
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.library-site .project-card-footer {
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  color: var(--blue);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 05｜個人履歷：主欄與補充欄分明，長網址允許換行。 */
+.library-site .resume-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.library-site .resume-toolbar > :is(p, span) {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.library-site .resume-sheet {
+  min-width: 0;
+  border: 1px solid var(--library-border);
+  border-radius: 8px;
+  background: var(--library-surface);
+  padding: 44px;
+}
+
+.library-site .resume-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--library-border);
+  padding-bottom: 30px;
+}
+
+.library-site .resume-heading :is(h1, h2) {
+  margin-bottom: 12px;
+  font-size: 40px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -.035em;
+}
+
+.library-site .resume-heading p {
+  color: var(--library-text-soft);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.library-site .resume-contact {
+  min-width: 0;
+  display: grid;
+  align-items: start;
+  gap: 4px;
+  color: var(--library-text-soft);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.library-site .resume-contact a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+}
+
+.library-site .resume-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, .43fr);
+  gap: 40px;
+}
+
+.library-site .resume-main,
+.library-site .resume-aside {
+  min-width: 0;
+}
+
+.library-site .resume-aside {
+  border-left: 1px solid var(--line);
+  padding-left: 28px;
+}
+
+.library-site .resume-section + .resume-section {
+  margin-top: 32px;
+}
+
+.library-site .resume-section h2 {
+  margin-bottom: 16px;
+  color: var(--blue);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.library-site .resume-item + .resume-item {
+  margin-top: 24px;
+}
+
+.library-site .resume-item h3 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.65;
+}
+
+.library-site .resume-section :is(p, li) {
+  color: var(--library-text-soft);
+  font-size: 16px;
+  line-height: 1.9;
+}
+
+.library-site .resume-section ul {
+  margin: 12px 0 0;
+  padding-left: 22px;
+}
+
+.library-site .resume-section li + li {
+  margin-top: 8px;
+}
+
+.library-site .resume-section .tag-list {
+  margin-top: 12px;
+}
+
+/* 06｜文章與專案詳情：正文控制行長，來源與下一步另列側欄。 */
+.library-site .reader-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 30px;
+}
+
+.library-site .reader-back {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--blue);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.library-site .reader-toolbar button:not(.button) {
+  min-height: 44px;
+  border: 1px solid var(--library-border);
+  border-radius: 5px;
+  background: var(--library-surface);
+  padding: 9px 16px;
+  font-size: 16px;
+}
+
+.library-site .reader-header {
+  max-width: 1020px;
+  margin-bottom: 34px;
+}
+
+.library-site .reader-header h1 {
+  margin-top: 18px;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.library-site .reader-lead {
+  max-width: 52em;
+  margin-top: 24px;
+  color: var(--library-text-soft);
+  font-size: 20px;
+  line-height: 1.9;
+}
+
+.library-site .reader-header .tag-list {
+  margin-top: 24px;
+}
+
+.library-site .reader-cover {
+  overflow: hidden;
+  margin-bottom: 42px;
+  border: 1px solid var(--library-border);
+  border-radius: 8px;
+  background: #152536;
+}
+
+.library-site .reader-cover img {
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+  object-fit: contain;
+  object-position: center top;
+}
+
+.library-site .reader-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(220px, 300px);
+  justify-content: space-between;
+  align-items: start;
+  gap: 48px;
+}
+
+.library-site .reader-body {
+  min-width: 0;
+  max-width: 72ch;
+  color: var(--library-text-soft);
+  font-size: 18px;
+  line-height: 1.95;
+}
+
+.library-site .reader-section + .reader-section {
+  margin-top: 36px;
+}
+
+.library-site .reader-section h2 {
+  margin-bottom: 16px;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.library-site .reader-section p + p {
+  margin-top: 18px;
+}
+
+.library-site .reader-body :is(ul, ol) {
+  margin: 18px 0;
+  padding-left: 25px;
+}
+
+.library-site .reader-body li + li {
+  margin-top: 10px;
+}
+
+.library-site .reader-body a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.library-site .reader-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 24px 0;
+  border: 1px solid var(--library-border);
+  border-radius: 5px;
+  background: var(--library-surface);
+  padding: 20px;
+  color: var(--ink);
+  font: 16px/1.8 var(--mono);
+  tab-size: 2;
+}
+
+.library-site .reader-body code {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.library-site .reader-aside {
+  min-width: 0;
+  position: sticky;
+  top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--library-surface);
+  padding: 24px;
+}
+
+.library-site .reader-aside-block + .reader-aside-block {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+
+.library-site .reader-aside-block h2 {
+  margin-bottom: 12px;
+  color: var(--blue);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+.library-site .reader-aside-block p {
+  color: var(--library-text-soft);
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.library-site .reader-aside-block a {
+  min-height: 44px;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  color: var(--blue);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.library-site .reader-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 48px;
+  border-top: 1px solid var(--library-border);
+  padding-top: 24px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.library-site .reader-end a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+}
+
+/* 07｜游標精準的裝置才做輕量上移，觸控裝置保留穩定位置。 */
+@media (hover: hover) and (pointer: fine) {
+  .library-site .note-card:hover,
+  .library-site .project-card:hover {
+    transform: translateY(-3px);
+    border-color: #5d8ba9;
+    background: var(--library-surface-hover);
+  }
+
+  .library-site .filter-button:not([aria-pressed="true"]):not(.is-active):hover {
+    border-color: #6a9bbb;
+    color: var(--ink);
+  }
+}
+
+/* 08｜平板：閱讀側欄改接在正文後，避免擠窄文章。 */
+@media (max-width: 1000px) {
+  .library-site .reader-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .library-site .reader-body {
+    max-width: 76ch;
+  }
+
+  .library-site .reader-aside {
+    position: static;
+    max-width: 76ch;
+  }
+
+  .library-site .resume-sheet {
+    padding: 32px;
+  }
+
+  .library-site .resume-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, .55fr);
+    gap: 28px;
+  }
+
+  .library-site .resume-aside {
+    padding-left: 22px;
+  }
+}
+
+/* 09｜手機：單欄、可捲動篩選與可讀正文，不設整頁最小寬度。 */
+@media (max-width: 760px) {
+  .library-site .library-main {
+    padding-top: 38px;
+    padding-bottom: 64px;
+  }
+
+  .library-site .library-heading {
+    margin-bottom: 30px;
+  }
+
+  .library-site .library-heading h1 {
+    margin-top: 15px;
+    font-size: clamp(32px, 8vw, 42px);
+    line-height: 1.45;
+  }
+
+  .library-site .library-heading > p:not(.eyebrow) {
+    margin-top: 16px;
+    font-size: 16px;
+  }
+
+  .library-site .knowledge-toolbar {
+    gap: 16px 12px;
+  }
+
+  .library-site #reset-search {
+    padding-inline: 14px;
+  }
+
+  .library-site .filter-list {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #415e77 transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .library-site .filter-button {
+    padding-inline: 14px;
+  }
+
+  .library-site .knowledge-grid,
+  .library-site .project-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .library-site .note-card {
+    min-height: 0;
+    gap: 14px;
+    padding: 22px;
+  }
+
+  .library-site .note-card h2 {
+    font-size: 21px;
+  }
+
+  .library-site .library-notice {
+    margin-top: 26px;
+    padding: 18px;
+  }
+
+  .library-site .empty-state {
+    padding: 32px 20px;
+  }
+
+  .library-site .project-card-body {
+    gap: 14px;
+    padding: 22px;
+  }
+
+  .library-site .project-card-body h2 {
+    font-size: 24px;
+  }
+
+  .library-site .resume-toolbar {
+    align-items: flex-start;
+  }
+
+  .library-site .resume-toolbar .button {
+    width: 100%;
+  }
+
+  .library-site .resume-sheet {
+    padding: 24px 20px;
+  }
+
+  .library-site .resume-heading {
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 26px;
+    padding-bottom: 24px;
+  }
+
+  .library-site .resume-heading :is(h1, h2) {
+    font-size: 34px;
+  }
+
+  .library-site .resume-contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .library-site .resume-contact a {
+    min-height: 44px;
+  }
+
+  .library-site .resume-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .library-site .resume-aside {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    padding-top: 26px;
+    padding-left: 0;
+  }
+
+  .library-site .reader-toolbar {
+    margin-bottom: 24px;
+  }
+
+  .library-site .reader-header {
+    margin-bottom: 28px;
+  }
+
+  .library-site .reader-header h1 {
+    font-size: clamp(28px, 7.5vw, 38px);
+    line-height: 1.55;
+  }
+
+  .library-site .reader-lead {
+    margin-top: 18px;
+    font-size: 18px;
+  }
+
+  .library-site .reader-cover {
+    margin-bottom: 30px;
+  }
+
+  .library-site .reader-cover img {
+    max-height: 360px;
+  }
+
+  .library-site .reader-body {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .library-site .reader-section + .reader-section {
+    margin-top: 30px;
+  }
+
+  .library-site .reader-section h2 {
+    margin-bottom: 14px;
+    font-size: 23px;
+  }
+
+  .library-site .reader-aside {
+    max-width: 100%;
+    padding: 20px;
+  }
+
+  .library-site .reader-end {
+    margin-top: 32px;
+  }
+}
+
+/* 10｜減少動態：只停用本頁過場，不影響搜尋、導覽或列印。 */
+@media (prefers-reduced-motion: reduce) {
+  .library-site *,
+  .library-site *::before,
+  .library-site *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 11｜履歷列印：白底黑字、自然分頁；其他頁面與操作列不輸出。 */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  .library-site {
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #000000;
+    --muted: #333333;
+    --line: #bbbbbb;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+
+  .library-site::before,
+  .library-site .site-header,
+  .library-site .site-footer,
+  .library-site .skip-link,
+  .library-site .motion-dock,
+  .library-site .cursor-stage,
+  .library-site .resume-toolbar,
+  .library-site .reader-toolbar,
+  .library-site .library-heading,
+  .library-site .knowledge-toolbar,
+  .library-site .library-notice,
+  .library-site .library-view:not([data-view="resume"]) {
+    display: none !important;
+  }
+
+  .library-site .library-main {
+    width: 100%;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .library-site .library-view[data-view="resume"] {
+    display: block !important;
+  }
+
+  .library-site .resume-sheet {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: #ffffff !important;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .library-site .resume-heading {
+    flex-direction: row;
+    gap: 8mm;
+    margin-bottom: 7mm;
+    border-color: #bbbbbb;
+    padding-bottom: 6mm;
+    break-after: avoid;
+  }
+
+  .library-site .resume-heading :is(h1, h2) {
+    font-size: 24pt;
+  }
+
+  .library-site .resume-contact {
+    display: grid;
+    gap: 2mm;
+    font-size: 9pt;
+  }
+
+  .library-site .resume-contact a {
+    min-height: 0;
+  }
+
+  .library-site .resume-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(45mm, .5fr);
+    gap: 8mm;
+    align-items: start;
+  }
+
+  .library-site .resume-aside {
+    border-top: 0;
+    border-left: 1px solid #bbbbbb;
+    padding-top: 0;
+    padding-left: 6mm;
+  }
+
+  .library-site .resume-section,
+  .library-site .resume-item {
+    break-inside: avoid;
+  }
+
+  .library-site .resume-section + .resume-section {
+    margin-top: 6mm;
+  }
+
+  .library-site .resume-item + .resume-item {
+    margin-top: 4mm;
+  }
+
+  .library-site .resume-section h2 {
+    margin-bottom: 3mm;
+    font-size: 12pt;
+  }
+
+  .library-site .resume-item h3 {
+    margin-bottom: 2mm;
+    font-size: 10.5pt;
+  }
+
+  .library-site .resume-heading p,
+  .library-site .resume-section p,
+  .library-site .resume-section li {
+    font-size: 10pt;
+    line-height: 1.55;
+  }
+
+  .library-site .resume-section li + li {
+    margin-top: 2mm;
+  }
+
+  .library-site .resume-sheet :is(h1, h2, h3, p, li, a, span, strong) {
+    color: #000000 !important;
+    text-shadow: none !important;
+  }
+
+  .library-site .resume-sheet a {
+    text-decoration: none;
+  }
+
+  .library-site .tag {
+    border-color: #aaaaaa;
+    background: #ffffff !important;
+    padding: 2pt 5pt;
+    color: #000000 !important;
+    font-size: 9pt;
+    line-height: 1.45;
+  }
+}

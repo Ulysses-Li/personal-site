@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.0.0',
+  version: '2.1.0',
   updatedAt: '2026-12-01',
-  summary: '工程工作台升為正式首頁，加入深色 I3 圖示、舊版備份及網址相容入口。'
+  summary: '技術知識庫、個人履歷與作品詳情統一深色閱讀介面及手機操作，保留白底列印與舊版備份。'
 };

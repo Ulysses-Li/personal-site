@@ -2,7 +2,7 @@
 
 這是放在你電腦裡的完整網站專案，位置是 `C:\Users\Louis\Desktop\CWLI\personal-site`。本站作為個人介紹、作品集、面試履歷與長期技術索引，原 `C:\Users\Louis\Desktop\links` 保留。
 
-本輪版次為 **2.0.0（2026-12-01）**：工程工作台升為 `dist/index.html` 正式首頁，採深色大字、作品畫面與可選的多游標組裝演示。原版保留為 `dist/classic.html`，繼續提供技術知識庫、作品詳情與可列印履歷。完整備份、程式建檔及深色圖示匯出已完成，本機瀏覽器與資料／品牌回歸結果見QA。正式網址沿用 `lab.cwli.dev`；部署結果以GitHub Actions對應提交為準，線上核對另存 `.preview/workbench-v2-release.json`，不以本機定版宣稱部署成功。
+本輪版次為 **2.1.0（2026-12-01）**：工作台首頁與 `dist/library.html` 的技術知識庫、個人履歷、作品列表和詳情，統一為深色風格並提供手機排版。知識搜尋、分類與履歷列印仍保留；列印採白底黑字。藍版 `dist/classic.html` 繼續保留作備份。本機功能與手機排版已核對，尚未實際輸出 PDF。正式網址沿用 `lab.cwli.dev`；本輪發布結果以 GitHub Actions 的對應提交及 `.preview/library-v2.1-release.json` 的實際線上比對為準。
 
 I3「切角精修」保留三層幾何，底色與負形改為 `#101214`，白／青原色不變。原稿為 `dist/assets/brand/louis-li-mark.svg`，正式輸出採 `louis-li-i3-dark.*`；原藍版 `louis-li-i3.*` 及 `louis-li-i3-blue-original.svg` 均保留。詳見 [品牌圖示說明](docs/brand-logo.md)。
 
@@ -10,18 +10,21 @@ I3「切角精修」保留三層幾何，底色與負形改為 `#101214`，白�
 
 - 新工作台：`dist/index.html`；HTTP預覽為 <http://127.0.0.1:5503/>。
 - 原版入口：`dist/classic.html`；HTTP預覽為 <http://127.0.0.1:5503/classic.html#home>。原版HTML及 `versions/1.1.1/header.js`、`version.js` 保留舊版設定，其他舊資源不刪除。
-- 舊 `#notes`、`#notes/<id>`、`#resume`、`#work/<id>` 轉至classic相同hash；新版 `#work`、`#tools` 為首頁段落，`#home` 為新版主視覺。
-- 原 `dist/experiments/assembly/index.html` 保留作設計過程參考；2.0日常修改位置是 `dist/workbench/` 與 `dist/index.html`。操作見 [工作台維護說明](docs/assembly-concept.md)。
+- 新版閱讀入口：`library.html#notes`、`library.html#resume`、`library.html#work`；完整內容為 `library.html#notes/<id>`、`library.html#work/<id>`。修改方式見 [深色閱讀頁說明](docs/library-pages.md)。
+- 舊 `#notes`、`#notes/<id>`、`#resume`、`#work/<id>` 轉至 library 的相同 hash；首頁 `#work`、`#tools` 仍為工作台段落，`#home` 為主視覺。
+- 原 `dist/experiments/assembly/index.html` 保留作設計過程參考；目前日常修改位置是 `dist/index.html`、`dist/library.html` 與 `dist/workbench/`。操作見 [工作台維護說明](docs/assembly-concept.md)。
 
 改版前完整ZIP：`C:\Users\Louis\Desktop\CWLI\backups\personal-site-1.1.1-2026-12-01.zip`，共231項。SHA-256：`C310288267EA99618049AF2FA38B3EC69AE2B5691FEDD8395F935B88D5DD9D00`。
 
 Git備份tag：`backup/v1.1.1-before-workbench-2026-12-01`，對應提交 `4c68fcb01f0400d291d173a72dfe858c2d1e77cd`。classic仍與專案共用內容及工具；要取得完整改版前狀態，使用ZIP或該tag。
 
+2.0.0 升為深色閱讀頁前的另一份完整 ZIP、校驗碼與 Git tag，記於 [閱讀頁備份說明](docs/library-pages.md)。既有備份均保留。
+
 ## 開啟網站
 
 **直接雙擊根目錄的 `開啟網站.html`**，就會開啟 `dist/index.html`。也可以直接將 `dist/index.html` 拖進瀏覽器。
 
-所有前端資源均在本專案內，不需要CDN、安裝套件或建置；新版介紹與工具入口，以及原版詳情、技術搜尋與履歷使用本機檔案。本機HTTP瀏覽器回歸結果見QA，未將尺寸模擬當作實體手機安裝驗證。外部作品連結、Email 與 LINE 則連到對應網站或應用程式。
+所有前端資源均在本專案內，不需要 CDN、安裝套件或建置；介紹、工具入口、深色閱讀頁與原版備份皆使用本機檔案。瀏覽器回歸結果見 QA。外部作品連結、Email 與 LINE 則連到對應網站或應用程式。
 
 需要 HTTP 預覽時，在本資料夾執行：
 
@@ -38,19 +41,22 @@ personal-site/
 ├─ 開啟網站.html                雙擊開啟本機正式首頁
 ├─ README.md／CHANGELOG.md／QA.md 維護、版次與歷史驗證
 ├─ dist/
-│  ├─ index.html               2.0工程工作台與靜態後備內容
+│  ├─ index.html               正式工程工作台與靜態後備內容
+│  ├─ library.html             深色知識庫、作品列表／詳情及履歷
 │  ├─ classic.html             1.1.1原版入口、知識庫與履歷
 │  ├─ workbench/
 │  │  ├─ styles.css            新版深色外觀、手機版與選框
 │  │  ├─ content.js            共用資料綁定與手機導覽
-│  │  └─ motion.js             多游標組裝、時鐘與播放控制
+│  │  ├─ motion.js             多游標組裝、時鐘與播放控制
+│  │  ├─ library.js            搜尋、分類、閱讀路由、返回與履歷列印
+│  │  └─ library.css           閱讀頁深色／手機版與白底列印
 │  ├─ data/                    site.js／header.js／footer.js／version.js
 │  ├─ versions/1.1.1/          原版凍結的header.js／version.js
 │  ├─ components/
 │  │  ├─ shared.js             共用文字與網址處理
 │  │  ├─ workbench-shell.js    新版頁首頁尾、版次及舊hash轉址
 │  │  └─ header.js／footer.js／site-shell.js 原版元件
-│  ├─ content.js               兩版共用作品、工具、知識與履歷
+│  ├─ content.js               首頁、閱讀頁與classic共用作品、工具、知識及履歷
 │  ├─ app.js                   原版切頁、搜尋、詳情與列印
 │  ├─ styles.css／studio.css／tools.css／work.css 原版樣式
 │  ├─ tools/                   羽球、FANUC查找、加工計算工具
@@ -59,9 +65,13 @@ personal-site/
 ├─ docs/
 │  ├─ project-structure.md     新舊版分層、網址及修改流程
 │  ├─ assembly-concept.md      正式工作台及組裝動畫維護
+│  ├─ library-pages.md         深色閱讀頁、網址與升版前備份
 │  ├─ brand-logo.md            深色I3、藍版保留與圖示匯出
 │  └─ 其餘案例與工具文件      Support Center、羽球、FANUC、加工及公差
-├─ scripts/                   本機預覽、圖示匯出及各項資料檢查
+├─ scripts/
+│  ├─ check-workbench.mjs      工作台、相容網址、資源與共用外框檢查
+│  ├─ check-library.mjs        閱讀頁搜尋、路由、返回焦點與列印事件檢查
+│  └─ 其餘預覽／匯出／檢查  原版外框、品牌及各工具資料驗證
 └─ .github/workflows/pages.yml GitHub Pages驗證、封裝與發布
 ```
 
@@ -71,16 +81,20 @@ personal-site/
 
 個人資料、導覽、頁尾及版次集中於 `dist/data/site.js`、`header.js`、`footer.js`、`version.js`。新工作台由 `components/workbench-shell.js` 產生頁首頁尾並處理舊分享網址；`workbench/content.js` 綁定資料與手機導覽，`workbench/motion.js` 管理組裝演示。
 
+深色閱讀頁由 `library.html` 提供四個內容容器，`workbench/library.js` 處理知識清單、作品、完整閱讀與履歷；`workbench/library.css` 管理手機版及白底列印。閱讀頁不載入首頁組裝程式或原版 `app.js`，但共用相同資料與頁首頁尾。
+
 原版 `classic.html` 使用凍結的 `versions/1.1.1/header.js`、`version.js`，沿用 `app.js`、`components/site-shell.js` 及舊CSS。不要把原版切頁程式載入新版首頁。完整維護流程見 [主站結構說明](docs/project-structure.md)。
 
 `dist/content.js` 繼續作為共用內容來源：
 
 - `profile`：引用 `SITE_SETTINGS.profile`，姓名與聯絡方式只改 `data/site.js`。
-- `projects`：背景、參與範圍、方法、證據及下一步；新版取用既有案例摘要，詳情留在classic。
+- `projects`：背景、參與範圍、方法、證據及下一步；首頁取用案例摘要，新版詳情在 `library.html#work/<id>`，classic 舊入口保留。
 - `tools`：三個既有工具的名稱、用途、分類與網址。原版自動產生分類與搜尋；新版更新現有工具列，新增工具時需同步增加 `index.html` 的 `data-tool` 入口。
-- `showcase`、`competencies`：供原版首頁、作品預覽與履歷使用；新版固定圖像及技術區排版在 `index.html`。
+- `showcase`：供案例封面與原版作品預覽使用；新版首頁的固定圖像及技術區排版在 `index.html`。`competencies`：新版及原版履歷共用的能力資料。
 - `knowledge`：技術分類、關鍵字與文章段落。現有8篇是整理範本，不作已驗證實績。
-- `resume`：個人摘要、技術標籤與待補資料，呈現在 `classic.html#resume`。
+- `resume`：個人摘要、技術標籤與待補資料，呈現在新版 `library.html#resume`，原版 `classic.html#resume` 同樣保留。
+
+知識搜尋涵蓋標題、分類、介紹、標籤與文章段落，採多詞 AND 與分類交集；條件可保存在 `#notes?q=…&category=…`。閱讀文章後返回會恢復列表條件、捲動與原入口焦點。清除條件會回到全部八個整理範本，不會將範本改稱已驗證教學。履歷的年資、學經歷與成果待補欄位也繼續保留。
 
 ## 最常用的修改方式
 
@@ -95,6 +109,9 @@ personal-site/
 | 新版固定文案、作品圖片、增加工具列 | `index.html` |
 | 新版資料綁定、手機選單與相對網址 | `workbench/content.js` |
 | 新版深色配色、字級及手機版 | `workbench/styles.css` |
+| 知識庫、作品、履歷及閱讀頁的結構 | `library.html` |
+| 知識搜尋／分類、完整內容、返回與列印操作 | `workbench/library.js` |
+| 閱讀頁手機排版、正文與白底列印 | `workbench/library.css` |
 | 多游標、暫停／重播、速度與跟隨 | `workbench/motion.js` |
 | 作品、工具、技術主題與履歷資料 | `content.js` |
 | 原版首頁、工具列表及作品詳情外觀 | `studio.css`、`tools.css`、`work.css` |
@@ -161,7 +178,7 @@ tools: [
 
 ## 配色設定
 
-2.0工作台使用 `workbench/styles.css` 的深色背景、大字及青色重點；I3圖示底色與負形為 `#101214`。原版與小工具保留參考 [links.cwli.dev](https://links.cwli.dev/) 的淺藍、白、青及淡紫系，共用變數在 `assets/theme.css`：
+目前工作台與閱讀頁使用 `workbench/styles.css`、`workbench/library.css` 的深色背景、大字及青色重點；I3圖示底色與負形為 `#101214`。原版與小工具保留參考 [links.cwli.dev](https://links.cwli.dev/) 的淺藍、白、青及淡紫系，共用變數在 `assets/theme.css`：
 
 - 背景 `#eef8ff`、文字 `#172033`。
 - 重點藍 `#0ea5e9`、深藍 `#0369a1`、青色 `#67e8f9`。

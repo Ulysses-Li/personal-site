@@ -16,10 +16,10 @@
 
     // 02｜頁尾短句與入口：profileKey對應SITE_SETTINGS.profile的欄位。
     tagline: '持續整理，持續向前。',
-    // 03｜工作台頁尾的站內入口；classic 保留原版，技術筆記與履歷仍可使用。
+    // 03｜新版閱讀頁與原版備份入口，內容資料仍集中在 content.js。
     navigation: [
-      { label: '技術知識庫', href: 'classic.html#notes' },
-      { label: '個人履歷', href: 'classic.html#resume' },
+      { label: '技術知識庫', href: 'library.html#notes' },
+      { label: '個人履歷', href: 'library.html#resume' },
       { label: '舊版備份', href: 'classic.html#home' }
     ],
     links: [

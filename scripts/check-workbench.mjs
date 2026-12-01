@@ -155,7 +155,7 @@ await check('新導覽維持五個資料 ID，href 將錨點與經典版入口�
   const { context, document } = boot();
   const config = context.SITE_HEADER;
   assert.deepEqual(Array.from(config.navigation, item => item.id), navigationIds);
-  const expected = { home: '#about', work: '#work', tools: '#tools', notes: 'classic.html#notes', resume: 'classic.html#resume' };
+  const expected = { home: '#about', work: '#work', tools: '#tools', notes: 'library.html#notes', resume: 'library.html#resume' };
   const links = document.querySelector('[data-site-header]').querySelectorAll('nav a');
   for (const item of config.navigation) {
     assert.equal(item.href, expected[item.id]);
@@ -255,37 +255,37 @@ await check('共用 profile 更新姓名／aria／聯絡，文字跳脫及危險
 await check('真實舊網址解析保留 notes／resume／作品詳情，其他新頁面不轉址', () => {
   const { context } = boot();
   const resolve = context.WorkbenchShell.resolveLegacyHash;
-  for (const hash of ['#notes', '#notes/cnc-problem-record', '#resume', '#work/support-center', '#work/engineering-notebook']) assert.equal(resolve(hash), 'classic.html' + hash, hash);
+  for (const hash of ['#notes', '#notes/cnc-problem-record', '#resume', '#work/support-center', '#work/engineering-notebook']) assert.equal(resolve(hash), 'library.html' + hash, hash);
   for (const hash of ['', '#home', '#about', '#work', '#tools', '#stack', '#contact', '#unknown', '#tools/machining-calculator']) assert.equal(resolve(hash), '', hash);
   for (const hash of ['#work%2Fsupport-center', '#%6Eotes/cnc-problem-record']) {
     const result = resolve(hash);
-    assert.ok(result.startsWith('classic.html#'), `原 SPA 可解碼的深鏈也須遷移：${hash}`);
+    assert.ok(result.startsWith('library.html#'), `原 SPA 可解碼的深鏈也須遷移：${hash}`);
   }
   for (const hash of ['javascript:alert(1)', '//example.invalid', '#https://example.invalid', '#notes/<img src=x>', '#work/../../index', '#notes/a/b', '#%E0%A4%A', '#work%ZZ']) assert.equal(resolve(hash), '');
 });
 
-await check('真實外框初始化將舊深鏈導向同站 classic 並保留 hash', () => {
+await check('真實外框初始化將舊深鏈導向同站 library 並保留 hash', () => {
   for (const base of ['https://example.invalid/', 'https://example.invalid/personal-site/', 'file:///C:/portfolio/']) {
     for (const hash of ['#notes/cnc-problem-record', '#resume', '#work/support-center']) {
       const { redirects } = boot({ href: new URL('index.html' + hash, base).href });
-      assert.deepEqual(redirects, [new URL('classic.html' + hash, base).href]);
+      assert.deepEqual(redirects, [new URL('library.html' + hash, base).href]);
     }
     const { context, redirects, listeners } = boot({ href: new URL('index.html#work', base).href });
     assert.deepEqual(redirects, []);
     assert.ok(listeners.get('hashchange')?.size, '必須保留使用期間的舊 hash 導向');
     context.location.hash = '#resume';
     for (const callback of listeners.get('hashchange')) callback();
-    assert.deepEqual(redirects, [new URL('classic.html#resume', base).href]);
+    assert.deepEqual(redirects, [new URL('library.html#resume', base).href]);
     context.location.hash = '#tools';
     for (const callback of listeners.get('hashchange')) callback();
     assert.equal(redirects.length, 1, '新頁面 #tools 不可轉回經典版');
   }
 });
 
-await check('正式版 2.0.0／日期／CHANGELOG 與三份資料快取版號一致', async () => {
+await check('正式版 2.1.0／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.0.0');
+  assert.equal(version.version, '2.1.0');
   assert.equal(version.updatedAt, '2026-12-01');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <!-- 01｜新版知識、履歷與作品閱讀頁，共用主站品牌與資料。 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101214">
+  <meta name="description" content="Louis Li 的技術知識庫、個人履歷與作品詳情。整理 CNC／CAM、刀具應用、Web 與 AI 工作流程。">
+  <title>Louis Li｜技術知識庫</title>
+  <link rel="icon" href="assets/brand/louis-li-i3-dark.ico" sizes="32x32">
+  <link rel="icon" href="assets/brand/louis-li-i3-dark.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="assets/brand/louis-li-i3-dark-180.png" sizes="180x180">
+  <link rel="stylesheet" href="workbench/styles.css">
+  <link rel="stylesheet" href="workbench/library.css?v=2.1.0">
+  <script src="data/site.js" defer></script>
+  <script src="data/header.js?v=2.1.0" defer></script>
+  <script src="data/footer.js?v=2.1.0" defer></script>
+  <script src="data/version.js?v=2.1.0" defer></script>
+  <script src="content.js" defer></script>
+  <script src="components/shared.js" defer></script>
+  <script src="components/workbench-shell.js?v=2.1.0" defer></script>
+  <script src="workbench/library.js?v=2.1.0" defer></script>
+</head>
+<body class="workbench-site library-site" data-page="library">
+  <a class="skip-link" href="#main-content">跳至主要內容</a>
+  <header class="site-header" data-site-header>
+    <a class="brand" href="index.html#home"><img src="assets/brand/louis-li-i3-dark.svg" width="40" height="40" alt=""><span>LOUIS LI<small>工程實踐與技術筆記</small></span></a>
+    <button class="menu-toggle" type="button" aria-label="展開導覽" aria-expanded="false" aria-controls="main-nav"><span></span><span></span><span></span></button>
+    <nav id="main-nav" aria-label="主要導覽"><a href="index.html#about">關於我</a><a href="#work">作品</a><a href="index.html#tools">小工具</a><a href="#notes">技術筆記</a><a href="#resume">個人履歷</a></nav>
+    <a class="original-link" href="index.html#contact">與我聯絡</a>
+  </header>
+  <main id="main-content" class="library-main section-shell" tabindex="-1">
+    <!-- 02｜知識搜尋：條目仍是待持續補充的整理範本。 -->
+    <section class="library-view" data-view="notes" aria-labelledby="notes-title">
+      <div class="library-heading"><p class="eyebrow">THE ENGINEERING NOTEBOOK</p><h1 id="notes-title">把經驗，<br>留在找得到的地方。</h1><p>CNC／CAM、刀具應用、Web 與 AI。從一次解題，累積成下一次能用的方法。</p></div>
+      <div class="knowledge-toolbar">
+        <div class="search-field"><label for="knowledge-search">搜尋技術知識</label><input id="knowledge-search" type="search" placeholder="輸入主題、工具或關鍵字…" autocomplete="off"></div>
+        <button class="button secondary" id="reset-search" type="button">清除條件</button>
+        <div class="filter-list" id="knowledge-filters" aria-label="依技術分類"></div>
+      </div>
+      <p class="result-count" id="results-count" aria-live="polite"></p>
+      <div class="knowledge-grid" id="knowledge-list"></div>
+      <div class="empty-state" id="knowledge-empty" hidden><h2>還沒有符合的主題</h2><p>試著換個關鍵字，或清除分類條件。</p></div>
+      <aside class="library-notice"><strong>把索引建好，內容持續累積。</strong><p>目前條目是「整理範本」，尚不是已驗證的技術教學。後續會逐步補上真實案例、適用條件、核對結果與來源。</p></aside>
+    </section>
+    <!-- 03｜作品入口：沿用 content.js 的實際狀態與參與範圍。 -->
+    <section class="library-view" data-view="work" hidden aria-labelledby="projects-title">
+      <div class="library-heading"><p class="eyebrow">SELECTED WORK</p><h1 id="projects-title">做過的事，<br>留下解題的脈絡。</h1><p>從需求與背景，到實作方法和驗證證據。讓作品說明我如何理解問題。</p></div>
+      <div class="project-grid" id="project-list"></div>
+    </section>
+    <!-- 04｜履歷：螢幕深色；列印規則獨立維持白底黑字。 -->
+    <section class="library-view" data-view="resume" hidden aria-labelledby="resume-title">
+      <div class="resume-toolbar"><p class="eyebrow">EXPERIENCE & CAPABILITIES</p><button class="button primary" id="print-resume" type="button">列印／另存 PDF</button></div>
+      <article id="resume-content" class="resume-sheet"></article>
+    </section>
+    <!-- 05｜完整閱讀頁：同一網址可分享，瀏覽器返回會保留搜尋條件。 -->
+    <section class="library-view" data-view="detail" hidden aria-label="完整內容"><div id="detail-content"></div></section>
+    <noscript><p class="library-notice">請啟用 JavaScript 以使用知識搜尋、作品詳情與履歷內容。你也可以<a href="index.html#home">回到首頁</a>，或<a href="mailto:louis962911@gmail.com">直接聯絡我</a>。</p></noscript>
+  </main>
+  <footer class="site-footer section-shell" data-site-footer><p>© 2026 LOUIS LI / 持續整理，持續向前。</p><div><a href="#notes">技術知識庫</a><a href="#resume">個人履歷</a><a href="classic.html#home">舊版備份</a></div></footer>
+</body>
+</html>
