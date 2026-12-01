@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '1.1.1',
-  updatedAt: '2026-11-24',
-  summary: '採用 I3 切角精修標誌，加入正式版本圖示檔名並同步比較頁。'
+  version: '2.0.0',
+  updatedAt: '2026-12-01',
+  summary: '工程工作台升為正式首頁，加入深色 I3 圖示、舊版備份及網址相容入口。'
 };

@@ -2,6 +2,16 @@
 
 本檔記錄可維護的網站版次，與 `dist/data/version.js` 同步。此前的完整修改紀錄保存在 Git；`1.0.0` 是首次建立此版次欄位，不代表此前沒有網站或 Git 版本。
 
+## 2.0.0 — 2026-12-01
+
+- 將工程工作台升為正式 `dist/index.html`：深色大字、本人介紹、代表作品、三個既有工具與可選的多游標組裝演示；正式樣式、資料綁定及動畫分為 `workbench/styles.css`、`content.js`、`motion.js`。
+- 新增 `components/workbench-shell.js`，沿用共用data/header、footer、version，處理新版頁首頁尾、版本metadata及舊hash相容。
+- 原1.1.1入口保留為 `classic.html`，配合凍結的 `versions/1.1.1/header.js`、`version.js`；原版CSS、程式、資料與工具保留。
+- 舊 `#notes`／`#notes/<id>`、`#resume`、`#work/<id>` 轉往classic相同hash；新版 `#work`／`#tools` 改為首頁段落，Manifest仍由 `index.html#home` 啟動，id與scope不變。
+- I3維持原三層幾何，底色及負形改 `#101214`，正式圖示改用 `louis-li-i3-dark` 的SVG、六個PNG及ICO；原藍版 `louis-li-i3.*` 與完整藍底原稿 `louis-li-i3-blue-original.svg` 保留。
+- 改版前已建立231項完整ZIP `personal-site-1.1.1-2026-12-01.zip`，及Git備份tag `backup/v1.1.1-before-workbench-2026-12-01`；路徑、SHA-256及提交碼見README與主站結構文件。
+- 本機驗證結果記於QA；部署沿用 `lab.cwli.dev` 的GitHub Pages流程，以Actions對應提交為準。線上核對另存 `.preview/workbench-v2-release.json`，本機定版不等於部署成功。
+
 ## 1.1.1 — 2026-11-24
 
 - 選定 I3「切角精修」為正式個人標誌，以白色 L、青色背片、藍色負形刻線三層構成；主切角 32、內切角 16，均為 45°。

@@ -1,244 +1,102 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <!-- 01｜文件設定與資源：頁名、描述、圖示、樣式與程式載入順序。 -->
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#eef8ff">
-    <meta name="description" content="Louis Li 的工程實踐與技術筆記。從 CNC / CAM、刀具應用，到 Web 工具與 AI 工作流，記錄解決問題的方法。">
-    <title>Louis Li｜工程實踐與技術筆記</title>
-    <!-- 個人標誌：SVG 用於分頁，實際 PNG 用於 iPhone「加入主畫面」。 -->
-    <link rel="icon" href="assets/brand/louis-li-i3.ico" sizes="32x32">
-    <link rel="icon" href="assets/brand/louis-li-i3.svg" type="image/svg+xml" sizes="any">
-    <link rel="apple-touch-icon" href="assets/brand/louis-li-i3-180.png" sizes="180x180">
-    <link rel="manifest" href="site.webmanifest">
-    <meta name="apple-mobile-web-app-title" content="Louis Li">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="mobile-web-app-capable" content="yes">
-    <link rel="stylesheet" href="assets/theme.css">
-    <link rel="stylesheet" href="styles.css">
-    <!-- 個人工作室的首頁排版與微互動；共用頁面仍由 styles.css 管理。 -->
-    <link rel="stylesheet" href="studio.css">
-    <!-- 小工具收藏、分類與首頁入口；工具清單集中於 content.js。 -->
-    <link rel="stylesheet" href="tools.css">
-    <!-- 作品展示：代表作、專案縮圖、卡片與案例詳情集中於 work.css。 -->
-    <link rel="stylesheet" href="work.css">
-    <!-- 資料層：基本資料、頁首、頁尾與版次，先於元件載入。 -->
-    <script src="data/site.js" defer></script>
-    <script src="data/header.js" defer></script>
-    <script src="data/footer.js" defer></script>
-    <script src="data/version.js" defer></script>
-    <script src="content.js" defer></script>
-    <!-- 共用元件先建立節點，主程式再啟動導覽、列表與搜尋。 -->
-    <script src="components/shared.js" defer></script>
-    <script src="components/header.js" defer></script>
-    <script src="components/footer.js" defer></script>
-    <script src="components/site-shell.js" defer></script>
-    <script src="app.js" defer></script>
-  </head>
-  <body class="portfolio-studio">
-    <a class="skip-link" href="#main-content">跳至主要內容</a>
-    <!-- 02｜共用頁首掛載點：內容在 data/header.js，結構與漢堡選單在 components/header.js。 -->
-    <header class="site-header" data-site-header></header>
-    <main id="main-content" class="container" tabindex="-1">
-      <!-- 03｜個人工作室首頁：真實作品預覽、錯落入口與專業能力。 -->
-      <section class="view is-active studio-home" data-view="home" aria-labelledby="home-title">
-        <!-- 03-1｜個人介紹與互動作品舞台；畫面資料集中在 content.js 的 showcase。 -->
-        <div class="studio-hero">
-          <div class="studio-intro">
-            <p class="studio-kicker"><span class="status-dot" aria-hidden="true"></span> ENGINEER. BUILDER. EXPLORER.</p>
-            <h1 id="home-title">
-              <span class="studio-name">Louis Li<span class="name-period">.</span></span>
-              <span class="studio-headline">懂加工，<br>也把想法<span>做出來。</span></span>
-            </h1>
-            <p class="studio-bio">把現場經驗、刀具應用與數位工具串起來。最近正在建置公司外銷的技術支援網站。</p>
-            <div class="studio-actions">
-              <a class="button button-dark" href="#work/support-center">探索我的作品 <span aria-hidden="true">↗</span></a>
-              <a class="button button-plain" href="#notes">翻翻技術筆記 <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="studio-signature">
-              <img src="assets/portrait.jpeg" alt="Louis Li" width="48" height="48">
-              <span><strong>Louis Li</strong><small>產品管理部工程師 / 持續學習，持續實作</small></span>
-            </div>
-          </div>
-          <div class="studio-stage">
-            <div class="stage-orbit" aria-hidden="true"></div>
-            <div class="floating-note note-top" aria-hidden="true"><span>NOW BUILDING</span><strong>讓技術支援，走到線上。</strong><i>↗</i></div>
-            <article class="preview-window" data-tilt aria-label="Nine9 Support Center 專案畫面預覽">
-              <div class="preview-bar"><i></i><i></i><i></i><span>NINE9 / SUPPORT CENTER</span><a class="preview-visit" id="preview-visit" href="https://n9sp.cwli.dev/index.html" target="_blank" rel="noopener noreferrer" aria-label="開啟目前預覽的專案網頁">↗</a></div>
-              <div class="preview-screen"><img id="preview-image" src="assets/support-center-home.png" alt="Nine9 Support Center 技術支援首頁" width="1280" height="900"></div>
-              <div class="preview-bottom"><span id="preview-title">讓客戶找到下一步</span><span id="preview-count">01 / 03</span></div>
-            </article>
-            <div class="floating-note note-bottom" aria-hidden="true"><span class="note-star">✳</span><div><strong>CNC × WEB</strong><span>把兩個世界，接在一起。</span></div></div>
-            <div class="preview-switcher" id="preview-switcher" role="group" aria-label="選擇專案畫面"></div>
-            <p class="preview-description" id="preview-description" aria-live="polite">切換看看，我正在做的技術工具。</p>
-          </div>
+<head>
+  <!-- 01｜正式工程工作台：共用個人資料、作品、工具與品牌設定。 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101214">
+  <meta name="description" content="Louis Li 的工程工作台。從 CNC、刀具應用，到 Web 與日常工具，把現場經驗做成可用的方法。">
+  <title>Louis Li｜工程實踐與技術筆記</title>
+  <link rel="icon" href="assets/brand/louis-li-i3-dark.ico" sizes="32x32">
+  <link rel="icon" href="assets/brand/louis-li-i3-dark.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="assets/brand/louis-li-i3-dark-180.png" sizes="180x180">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Louis Li">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="workbench/styles.css">
+  <script src="data/site.js" defer></script>
+  <script src="data/header.js?v=2.0.0" defer></script>
+  <script src="data/footer.js?v=2.0.0" defer></script>
+  <script src="data/version.js?v=2.0.0" defer></script>
+  <script src="content.js" defer></script>
+  <script src="components/shared.js" defer></script>
+  <script src="components/workbench-shell.js" defer></script>
+  <script src="workbench/content.js" defer></script>
+  <script src="workbench/motion.js" defer></script>
+</head>
+<body class="workbench-site">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+  <!-- 02｜頁首：完整站內導航在桌機顯示，手機以漢堡選單收合。 -->
+  <header class="site-header" data-site-header data-build-group="header">
+    <a class="brand" href="#home" data-build>
+      <img src="assets/brand/louis-li-i3-dark.svg" width="40" height="40" alt="">
+      <span>LOUIS LI<small>工程實踐與技術筆記</small></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-label="展開導覽" aria-expanded="false" aria-controls="main-nav"><span></span><span></span><span></span></button>
+    <nav id="main-nav" aria-label="主要導覽" data-build>
+      <a href="#about">關於我</a><a href="#work">作品</a><a href="#tools">小工具</a><a href="classic.html#notes">技術筆記</a><a href="classic.html#resume">個人履歷</a>
+    </nav>
+    <a class="original-link" href="#contact" data-build>與我聯絡</a>
+  </header>
+  <main id="main" tabindex="-1">
+    <!-- 03｜首頁：輪廓大字、本人介紹與真實專案畫面。 -->
+    <section id="home" class="hero section-shell" data-build-group="hero" aria-labelledby="hero-name">
+      <div class="hero-outline" aria-hidden="true" data-build>ENGINEER.</div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow" data-build>ENGINEERING MEETS DIGITAL</p>
+          <h1 id="hero-name" data-build><span class="greeting">Hi, I'm</span><span class="hero-name">LOUIS LI<span>.</span></span></h1>
+          <h2 class="hero-statement" data-build>懂加工，<br>也把想法做出來。</h2>
+          <p class="hero-description" data-build>把現場經驗、刀具應用與數位工具串起來。<br>讓複雜的技術，變成下一步用得上的方法。</p>
+          <div class="hero-actions" data-build><a class="button primary" href="#work">看看我的作品</a><button class="button secondary" type="button" data-action="play">看它組裝起來<span class="play-mark" aria-hidden="true">▷</span></button></div>
+          <div class="author" data-build><img src="assets/portrait.jpeg" width="46" height="46" alt="Louis Li"><span><strong data-profile="name">Louis Li</strong><small data-profile="role">產品管理部工程師</small></span><span class="author-rule"></span><span class="mono author-note">KEEP MAKING.<br>KEEP LEARNING.</span></div>
         </div>
-        <div class="studio-ribbon" aria-label="專業領域"><span>CNC / CAM</span><span>TOOL APPLICATION</span><span>WEB DEVELOPMENT</span><span>AI WORKFLOW</span></div>
-
-        <!-- 小工具的常用入口：獨立於作品案例，方便日常直接開啟使用。 -->
-        <section class="home-tools-shelf reveal" aria-labelledby="home-tools-title">
-          <span class="home-tools-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg></span>
-          <div><p class="studio-section-label">MY LITTLE TOOLBOX</p><h2 id="home-tools-title">自己的小工具，放在順手的地方。</h2><p>加工計算、資料整理，或是解決日常問題的小幫手。</p></div>
-          <a class="button button-plain" href="#tools">打開工具箱 <span aria-hidden="true">↗</span></a>
-        </section>
-
-        <!-- 03-2｜錯落的作品與知識入口：每張卡片都帶到可操作的內容。 -->
-        <section aria-labelledby="featured-title">
-          <div class="studio-work-head reveal"><div><p class="studio-section-label">A FEW THINGS I'M WORKING ON</p><h2 id="featured-title">最近在做，也持續累積。</h2><p>作品、筆記，以及下一個想解開的問題。</p></div><a class="text-link" href="#work">全部作品 <span aria-hidden="true">↗</span></a></div>
-          <div class="studio-bento">
-            <article class="project-spotlight reveal">
-              <div class="spotlight-top"><span>01 / FEATURED PROJECT</span><span class="project-state"><i aria-hidden="true"></i> 持續開發中</span></div>
-              <h3>Nine9<br>Support Center<span aria-hidden="true">↗</span></h3>
-              <p>公司外銷的技術支援網站。把找產品、查切削資料、準備 NC 程式，整理成客戶能操作的流程。</p>
-              <div class="project-pills"><span>產品資料</span><span>切削工作台</span><span>NC 工具</span></div>
-              <div class="spotlight-actions"><button class="text-link" type="button" data-project="support-center">認識這個專案 <span aria-hidden="true">→</span></button><a href="https://n9sp.cwli.dev/index.html" target="_blank" rel="noopener noreferrer">開啟網站 ↗</a></div>
-              <div class="spotlight-lines" aria-hidden="true"></div>
-            </article>
-            <a class="notebook-tile reveal" href="#notes"><span class="tile-symbol" aria-hidden="true">✳</span><span class="tile-label">THE PERSONAL NOTEBOOK</span><h3>好用的方法，<br>留給下一次的自己。</h3><p>整理加工、刀具、Web 與 AI 的經驗，慢慢長成自己的技術手冊。</p><span class="tile-bottom"><span id="home-note-count">8 個整理起點</span><span aria-hidden="true">↗</span></span></a>
-            <a class="resume-tile reveal" href="#resume"><span class="tile-label">A LITTLE MORE ABOUT ME</span><h3>技術之外，<br>也認識一下我。</h3><p>工作能力、使用工具與持續更新的個人履歷。</p><span class="tile-bottom"><span>閱讀我的履歷</span><span aria-hidden="true">↗</span></span></a>
-            <article class="method-tile reveal"><span class="tile-label">HOW I CONNECT THE DOTS</span><h3>理解現場，<br>然後動手解決。</h3><ol><li><span>01</span> 理解問題</li><li><span>02</span> 拆解條件</li><li><span>03</span> 做成工具</li></ol><p class="method-summary">技術的價值，是有人用得上。</p></article>
+        <figure class="workbench" data-build>
+          <div class="bench-top"><span class="mono">CURRENT WORKBENCH</span><span class="bench-state">持續開發中</span></div>
+          <div class="bench-stage">
+            <svg class="bench-drawing" viewBox="0 0 620 480" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1"><path d="M40 110H580M40 360H580M95 40V430M525 40V430" stroke-dasharray="3 7"/><path d="M80 315 300 190 550 315 335 445Z"/><path d="M80 315V342L335 470 550 340V315M335 445V470"/><ellipse cx="315" cy="320" rx="66" ry="36"/><path d="M315 84V246M289 84V222L315 246 342 222V84"/><path d="M288 122 342 104M289 157 342 138M289 190 342 171"/><path d="M65 62H113M89 38V86M504 416H552M528 392V440"/></g></svg>
+            <div class="screen-window"><div class="screen-chrome"><span class="window-dots"><i></i><i></i><i></i></span><span>NINE9 / SUPPORT CENTER</span><span class="screen-live">WEB</span></div><img src="assets/support-center-nc.png" width="1280" height="900" alt="Nine9 螺紋銑削工具的參數與雙視圖介面"></div>
+            <span class="bench-sticker mono">CNC × WEB<span>把兩個世界，接在一起。</span></span>
+            <span class="coordinate mono">X 128.0<br>Y 064.0<br>Z + IDEAS</span>
           </div>
-        </section>
-
-        <!-- 03-3｜能力資料與履歷共用；卡片隨捲動輕量進場。 -->
-        <section class="studio-skill-section" aria-labelledby="practice-title"><div class="section-heading reveal"><div><p class="studio-section-label">MY TOOLBOX</p><h2 id="practice-title">不同的技術，同一種解題習慣。</h2></div><a class="text-link" href="#resume">看完整能力 <span aria-hidden="true">↗</span></a></div><div class="practice-grid" id="practice-grid"></div></section>
-        <section class="studio-contact-band reveal"><div><p class="studio-section-label">LET'S CONNECT</p><h2>聊加工，也聊新的可能。</h2><p>技術交流、工具開發，或是下一個值得投入的問題。</p></div><a class="button button-dark" href="mailto:louis962911@gmail.com">與我聯絡 <span aria-hidden="true">↗</span></a></section>
-      </section>
-      <!-- 04｜作品案例頁：實際畫面、代表專案與持續整理的案例分層呈現。 -->
-      <section class="view work-view" data-view="work" hidden aria-labelledby="work-title">
-        <header class="work-heading">
-          <div>
-            <p class="work-eyebrow">SELECTED WORK / 作品案例</p>
-            <h1 id="work-title">讓作品，<br>說明我的做法。</h1>
-            <p class="work-lead">把加工經驗、技術支援與網頁開發，做成可以使用的作品。</p>
-          </div>
-          <p class="work-heading-note">從需求、方法到實際畫面，<br>看看我如何把問題往前推進。</p>
-        </header>
-        <div class="work-gallery" id="work-list"></div>
-        <aside class="work-closing">
-          <div>
-            <h2>下一個作品，從一個真實問題開始。</h2>
-            <p>聊加工、工具開發，或值得一起解開的新問題。</p>
-          </div>
-          <a class="button button-outline" href="mailto:louis962911@gmail.com">聊聊技術與合作</a>
-        </aside>
-      </section>
-      <!-- 05｜個人小工具：工具資料、分類與網址集中於 content.js 的 tools。 -->
-      <section class="view tools-view" data-view="tools" hidden aria-labelledby="tools-title">
-        <header class="tools-heading">
-          <div><p class="studio-section-label">MY LITTLE TOOLBOX</p><h1 id="tools-title">小工具，<br>隨手就用。</h1><p class="tools-lead">把自己做的、工作常用的，以及值得留下的小幫手，收在同一個地方。</p></div>
-          <span class="tools-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg></span>
-        </header>
-        <div class="tools-toolbar" id="tools-toolbar">
-          <div class="tools-search-field"><label for="tool-search">搜尋小工具</label><input type="search" id="tool-search" placeholder="輸入名稱、用途或關鍵字…" autocomplete="off"></div>
-          <div class="tools-filter-list" id="tool-filters" aria-label="依工具分類"></div>
-        </div>
-        <p class="tools-results" id="tool-results" aria-live="polite"></p>
-        <div class="tool-grid" id="tool-grid"></div>
-        <div class="tools-empty" id="tools-empty" hidden>
-          <h2 id="tools-empty-title">第一批小工具，準備上架。</h2>
-          <p id="tools-empty-description">這裡會收進自己做的工具，以及工作與生活中常用的小幫手。</p>
-          <button class="button button-dark" id="reset-tools" type="button">清除搜尋條件</button>
-        </div>
-      </section>
-      <!-- 06｜技術知識庫：搜尋、分類、主題列表與無結果狀態。 -->
-      <section class="view" data-view="notes" hidden aria-labelledby="notes-title">
-        <div class="page-heading">
-          <p class="eyebrow">THE ENGINEERING NOTEBOOK / 技術知識庫</p>
-          <h1 id="notes-title">把解過的問題，<br>變成找得到的方法。</h1>
-          <p>CNC／CAM、刀具應用、Web 與 AI。把零散經驗，整理成能反覆查用的知識。</p>
-        </div>
-        <div class="knowledge-tools">
-          <div class="search-field">
-            <label for="knowledge-search">搜尋技術主題</label>
-            <input id="knowledge-search" type="search" placeholder="搜尋主題、工具或關鍵字，例如 刀路、JavaScript…" autocomplete="off">
-          </div>
-          <div class="filter-list" id="knowledge-filters" aria-label="依技術分類"></div>
-        </div>
-        <p class="result-count" id="results-count" aria-live="polite"></p>
-        <div class="knowledge-list" id="knowledge-list"></div>
-        <div class="empty-state" id="knowledge-empty" hidden>
-          <h2>還沒有符合的主題</h2>
-          <p>試著換個關鍵字，或回到全部分類。</p>
-          <button class="button button-dark" id="reset-search" type="button">清除搜尋條件</button>
-        </div>
-        <aside class="library-note">
-          <strong>先建立索引，再累積內容。</strong>
-          <p>目前條目是「整理範本」，用來引導後續記錄真實案例，尚不是已驗證的技術教學。這一版提供可分享內容的展示架構；私人工作筆記與權限管理將另行建置。</p>
-        </aside>
-      </section>
-      <!-- 07｜個人履歷：摘要、能力與專案由 content.js 載入；列印版位於 styles.css。 -->
-      <section class="view" data-view="resume" hidden aria-labelledby="resume-title">
-        <div class="resume-toolbar no-print">
-          <span>個人履歷 / 能力摘要初版</span>
-          <button class="button button-dark" id="print-resume" type="button">列印／另存 PDF <span aria-hidden="true">↗</span></button>
-        </div>
-        <article class="resume-sheet">
-          <div class="resume-heading">
-            <div>
-              <p class="eyebrow">MANUFACTURING × DIGITAL TOOLS</p>
-              <h1 id="resume-title">Louis Li</h1>
-              <p>產品管理部工程師</p>
-            </div>
-            <div class="resume-contact">
-              <a class="resume-email" href="mailto:louis962911@gmail.com">louis962911@gmail.com</a>
-              <a data-profile-link="github" data-profile-label="url" href="https://github.com/Ulysses-Li" target="_blank" rel="noopener noreferrer">github.com/Ulysses-Li ↗</a>
-              <a data-profile-link="website" data-profile-label="url" href="https://cwli.dev" target="_blank" rel="noopener noreferrer">cwli.dev ↗</a>
-            </div>
-          </div>
-          <div class="resume-layout">
-            <div class="resume-main">
-              <section class="resume-section">
-                <h2>個人摘要 <span>PROFILE</span></h2>
-                <p id="resume-summary"></p>
-              </section>
-              <section class="resume-section">
-                <h2>專業能力 <span>EXPERTISE</span></h2>
-                <div id="resume-competencies"></div>
-              </section>
-              <section class="resume-section">
-                <h2>作品與專案入口 <span>PROJECTS</span></h2>
-                <div id="resume-projects"></div>
-              </section>
-            </div>
-            <aside class="resume-aside">
-              <section class="resume-section">
-                <h2>工具與技術</h2>
-                <div class="tag-list" id="resume-skills"></div>
-              </section>
-              <section class="resume-section resume-gap">
-                <h2>待補齊的履歷資料</h2>
-                <p>完整工作經歷、任職日期與成果證據補齊後，即可形成對外投遞版本。</p>
-                <ul id="resume-gaps"></ul>
-              </section>
-              <section class="resume-section">
-                <h2>聯絡方式</h2>
-                <a class="text-link" href="mailto:louis962911@gmail.com">Email ↗</a>
-                <br>
-                <a class="text-link" data-profile-link="line" href="https://line.me/ti/p/P0eXqNnDh-" target="_blank" rel="noopener noreferrer">LINE ↗</a>
-              </section>
-            </aside>
-          </div>
-        </article>
-      </section>
-      <noscript>
-        <p class="work-note">請啟用 JavaScript 以使用作品、知識搜尋與履歷功能。聯絡方式：<a href="mailto:louis962911@gmail.com">louis962911@gmail.com</a>。</p>
-      </noscript>
-    </main>
-    <!-- 08｜共用頁尾掛載點：文字在 data/footer.js，結構在 components/footer.js。 -->
-    <footer class="site-footer" data-site-footer></footer>
-    <!-- 09｜共用詳情視窗：app.js 依點選項目填入案例或技術筆記。 -->
-    <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
-      <button class="dialog-close" type="button" aria-label="關閉內容">關閉 <span aria-hidden="true">×</span></button>
-      <div id="detail-content">
-        <p class="detail-kicker" id="detail-kicker"></p>
-        <h2 id="detail-title"></h2>
-        <div class="detail-tags" id="detail-tags"></div>
-        <div id="detail-body"></div>
-        <div class="detail-footer" id="detail-footer"></div>
+          <figcaption><div><span class="eyebrow">FEATURED PROJECT</span><strong>Nine9 Support Center</strong></div><a href="classic.html#work/support-center" aria-label="閱讀 Nine9 Support Center 專案">閱讀專案<span class="link-square" aria-hidden="true">＋</span></a></figcaption>
+        </figure>
       </div>
-    </dialog>
-  </body>
+      <div class="discipline-strip" data-build><span>CNC / CAM</span><span>TOOL APPLICATION</span><span>WEB DEVELOPMENT</span><span>AI WORKFLOW</span></div>
+    </section>
+    <!-- 04｜方法：不虛構經歷年份，以實際解題方式介紹自己。 -->
+    <section id="about" class="about section-shell section-gap" data-build-group="about" aria-labelledby="about-title">
+      <div class="section-heading"><p class="eyebrow" data-build>A LITTLE ABOUT HOW I THINK</p><h2 id="about-title" data-build>先理解現場。<br><span>再動手解決。</span></h2></div>
+      <div class="about-content"><p class="section-intro" data-build>從加工條件出發，把問題拆開，<br>把能重複使用的方法留下來。</p><p class="muted" data-profile="intro" data-build>我在製造業做技術支援，也把加工經驗轉成數位工具。最近正在設計公司外銷的技術支援網站，讓刀具資料與加工方法更容易被理解、被使用。</p><div class="process-line"><div data-build><span class="process-symbol" aria-hidden="true">◎</span><h3>看懂問題</h3><p>條件、限制、現場需求。</p></div><div data-build><span class="process-symbol" aria-hidden="true">⌘</span><h3>整理方法</h3><p>資料、流程、判斷依據。</p></div><div data-build><span class="process-symbol" aria-hidden="true">✳</span><h3>做成工具</h3><p>實作、核對、繼續調整。</p></div></div><a class="text-link" href="classic.html#resume" data-build>閱讀我的履歷</a></div>
+    </section>
+    <!-- 05｜代表作：來源與實作範圍沿用主站 content.js。 -->
+    <section id="work" class="section-shell section-gap" data-build-group="work" aria-labelledby="work-title">
+      <div class="section-top"><div><p class="eyebrow" data-build>SELECTED WORK</p><h2 id="work-title" class="display-title" data-build>想法，有了形狀<span class="accent">。</span></h2></div><a class="text-link" href="classic.html#work" data-build>所有作品</a></div>
+      <div class="work-grid">
+        <article class="project project-featured" data-build><a class="project-image" href="classic.html#work/support-center"><div class="project-visual-label mono">NINE9 / TECHNICAL SUPPORT</div><img src="assets/support-center-home.png" width="1280" height="900" alt="Nine9 Support Center 產品與技術入口" loading="lazy"><span class="project-category">外銷技術支援網站</span></a><div class="project-copy"><p class="eyebrow">CNC KNOWLEDGE, MADE ACCESSIBLE</p><h3>Nine9 Support Center</h3><p data-project-summary="support-center">整合產品分類、切削資料與 NC 程式工具，讓加工資訊能在同一個入口查找與操作。</p><div class="project-meta"><span>需求與流程規劃・加工知識整理</span><a href="https://n9sp.cwli.dev/index.html" target="_blank" rel="noopener noreferrer">開啟網站</a></div></div></article>
+        <article class="project project-personal" data-build><a class="project-image personal-preview" href="classic.html#home"><div class="personal-image-top"><img src="assets/brand/louis-li-i3-dark.svg" width="44" height="44" alt=""><span class="mono">THE PERSONAL NOTEBOOK</span></div><div class="personal-wordmark">LOUIS<span>.</span></div><div class="personal-tabs mono"><span>WORK</span><span>TOOLS</span><span>NOTES</span></div><span class="project-category">個人網站</span></a><div class="project-copy"><p class="eyebrow">A HOME FOR WHAT I KNOW</p><h3>給下一次的自己。</h3><p data-project-summary="engineering-notebook">作品、技術筆記、個人履歷與小工具，放在一個持續累積的地方。</p><div class="project-meta"><span>個人履歷・作品集・知識庫</span><a href="classic.html#home">查看原版</a></div></div></article>
+      </div>
+    </section>
+    <!-- 06｜工具：這裡的入口直接開啟既有工具，不另造示範功能。 -->
+    <section id="tools" class="tools section-shell section-gap" data-build-group="tools" aria-labelledby="tools-title">
+      <div class="section-top"><div><p class="eyebrow" data-build>SMALL TOOLS. REAL PROBLEMS.</p><h2 id="tools-title" class="display-title" data-build>順手，就用得久。</h2></div><p class="muted section-side" data-build>工作用，也有生活用。<br>把重複的事，交給小工具。</p></div>
+      <div class="tool-list">
+        <a class="tool-row" href="tools/machining-calculator/index.html" data-tool="machining-calculator" data-build><span class="tool-art"><img src="tools/machining-calculator/illustrations/milling.svg" width="100" height="78" alt="" loading="lazy"></span><span class="tool-copy"><span class="eyebrow">CNC WORKBENCH</span><strong data-tool-title>加工計算工具箱</strong><span data-tool-description>加工參數、螺紋資料、ISO 孔軸公差，隨手查找。</span></span><span class="tool-tags">螺紋 / 公差 / 計算</span><span class="tool-open">開啟工具</span></a>
+        <a class="tool-row" href="tools/fanuc-macro/index.html" data-tool="fanuc-macro" data-build><span class="tool-art tool-code" aria-hidden="true">#<span>100</span></span><span class="tool-copy"><span class="eyebrow">FANUC / MACRO B</span><strong data-tool-title>FANUC Macro B 指令手冊</strong><span data-tool-description>指令、語法、範例與 G65 引數對照，集中查找。</span></span><span class="tool-tags">G-code / Macro B</span><span class="tool-open">開啟工具</span></a>
+        <a class="tool-row" href="tools/badminton/index.html" data-tool="badminton" data-build><span class="tool-art tool-sport" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><path d="m23 15 34 9-5 35-17 7-12-17Z"/><path d="m23 15 12 34 22-25M35 49l17 10M23 49l34-25M35 66V49"/><circle cx="37" cy="69" r="6"/></svg></span><span class="tool-copy"><span class="eyebrow">LESS PLANNING. MORE PLAYING.</span><strong data-tool-title>羽球開打</strong><span data-tool-description>分組、輪替、計分、發球站位，人到齊就開打。</span></span><span class="tool-tags">分組 / 計分 / 站位</span><span class="tool-open">開啟工具</span></a>
+      </div>
+    </section>
+    <!-- 07｜技術領域：用現有能力與標籤，不增加未確認的技能。 -->
+    <section id="stack" class="stack section-shell section-gap" data-build-group="stack" aria-labelledby="stack-title"><div class="section-heading"><p class="eyebrow" data-build>THE THINGS I WORK WITH</p><h2 id="stack-title" data-build>不同技術。<br>同一種<span class="accent">好奇心。</span></h2></div><div class="stack-list"><div data-build><span class="eyebrow">CNC / CAM</span><p>hyperMILL <span>Mastercam</span><br>CNC Milling</p></div><div data-build><span class="eyebrow">WEB DEVELOPMENT</span><p>HTML <span>CSS</span> JavaScript<br><span>Bootstrap</span> Firebase</p></div><div data-build><span class="eyebrow">AI WORKFLOW</span><p>技術翻譯 <span>文件整理</span><br>流程整合 <span>人工核對</span></p></div></div></section>
+    <!-- 08｜聯絡與頁尾：沿用主站個人資料，預覽可隨時回原版。 -->
+    <section id="contact" class="contact section-shell section-gap" data-build-group="contact" aria-labelledby="contact-title"><p class="eyebrow" data-build>LET'S MAKE SOMETHING USEFUL.</p><h2 id="contact-title" data-build>聊加工，<br>也聊<span>新的可能。</span></h2><div class="contact-bottom" data-build><p>從一個值得解的問題開始。</p><a class="button primary" data-contact="email" href="mailto:louis962911@gmail.com">與我聯絡</a></div></section>
+  </main>
+  <footer class="site-footer section-shell" data-site-footer data-build-group="footer"><p data-build>© <span data-year>2026</span> LOUIS LI<span class="footer-divider">/</span>KEEP MAKING.</p><div data-build><a data-contact="github" href="https://github.com/Ulysses-Li" target="_blank" rel="noopener noreferrer">GitHub</a><a href="classic.html#home">舊版備份</a><a href="classic.html#notes">技術知識庫</a><a href="classic.html#resume">個人履歷</a></div></footer>
+  <!-- 09｜演出控制：只在 JavaScript 可用時顯示；動畫不阻擋正常閱讀。 -->
+  <aside class="motion-dock" aria-label="組裝動畫控制" hidden><div class="dock-summary"><span class="cursor-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-status" role="status" aria-live="polite">多游標組裝</span><span class="layer-count" id="layer-count" aria-hidden="true"></span></div><div class="progress-track" role="progressbar" aria-label="組裝進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="motion-progress"></span></div><div class="dock-controls"><button type="button" id="motion-play" aria-label="播放組裝動畫（空白鍵）"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg><span class="dock-play-label">組裝</span></button><button type="button" id="motion-auto" aria-pressed="true" title="自動跟隨畫面（A）">跟隨</button><button type="button" id="motion-speed" aria-label="播放速度，目前 1 倍">1×</button><button type="button" id="motion-skip" aria-label="結束動畫，直接瀏覽（Escape）" title="直接瀏覽">完成</button><button type="button" id="motion-replay" aria-label="重新播放組裝動畫（R）" title="重播"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1-1 5M5 4v5h5"/></svg></button></div></aside>
+  <div class="cursor-stage" aria-hidden="true"></div>
+  <noscript><p class="noscript-note">目前顯示完整靜態版；開啟 JavaScript 後可播放組裝動畫。</p></noscript>
+</body>
 </html>

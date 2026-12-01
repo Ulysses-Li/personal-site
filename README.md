@@ -1,22 +1,27 @@
 # Louis Li｜工程實踐與技術筆記
 
-這是放在你電腦裡的完整網站專案，位置是 `C:\Users\Louis\Desktop\CWLI\personal-site`。
+這是放在你電腦裡的完整網站專案，位置是 `C:\Users\Louis\Desktop\CWLI\personal-site`。本站作為個人介紹、作品集、面試履歷與長期技術索引，原 `C:\Users\Louis\Desktop\links` 保留。
 
-本站同時作為個人介紹、作品集、面試履歷與長期技術知識索引。原本 `C:\Users\Louis\Desktop\links` 保留，新版採獨立資料夾維護。
+本輪版次為 **2.0.0（2026-12-01）**：工程工作台升為 `dist/index.html` 正式首頁，採深色大字、作品畫面與可選的多游標組裝演示。原版保留為 `dist/classic.html`，繼續提供技術知識庫、作品詳情與可列印履歷。完整備份、程式建檔及深色圖示匯出已完成，本機瀏覽器與資料／品牌回歸結果見QA。正式網址沿用 `lab.cwli.dev`；部署結果以GitHub Actions對應提交為準，線上核對另存 `.preview/workbench-v2-release.json`，不以本機定版宣稱部署成功。
 
-個人標誌已選定 **I3「切角精修」**：白色 L、青色背片與藍色負形刻線三層構成，主切角 32、內切角 16，均為 45°。維護原稿位於 `dist/assets/brand/louis-li-mark.svg`，正式引用採 `louis-li-i3.*` 檔名，降低沿用舊圖示快取的機會；六個 PNG 尺寸與相容圖示由同一份原稿產生。修改及重新輸出方式見 [品牌圖示說明](docs/brand-logo.md)。本輪維護版次為 `1.1.1`（2026-11-24），正式網址為 `lab.cwli.dev`，部署狀態以 GitHub Actions 的對應提交為準。
+I3「切角精修」保留三層幾何，底色與負形改為 `#101214`，白／青原色不變。原稿為 `dist/assets/brand/louis-li-mark.svg`，正式輸出採 `louis-li-i3-dark.*`；原藍版 `louis-li-i3.*` 及 `louis-li-i3-blue-original.svg` 均保留。詳見 [品牌圖示說明](docs/brand-logo.md)。
 
-## 獨立概念預覽
+## 新首頁、原版與完整備份
 
-2026-12-01 新增「工程工作台」：深色輪廓大字、多游標選框與逐層組裝演出。使用既有 I3 標誌、作品與工具，正式首頁保持 1.1.1。
+- 新工作台：`dist/index.html`；HTTP預覽為 <http://127.0.0.1:5503/>。
+- 原版入口：`dist/classic.html`；HTTP預覽為 <http://127.0.0.1:5503/classic.html#home>。原版HTML及 `versions/1.1.1/header.js`、`version.js` 保留舊版設定，其他舊資源不刪除。
+- 舊 `#notes`、`#notes/<id>`、`#resume`、`#work/<id>` 轉至classic相同hash；新版 `#work`、`#tools` 為首頁段落，`#home` 為新版主視覺。
+- 原 `dist/experiments/assembly/index.html` 保留作設計過程參考；2.0日常修改位置是 `dist/workbench/` 與 `dist/index.html`。操作見 [工作台維護說明](docs/assembly-concept.md)。
 
-執行 `node scripts/preview.mjs` 後，開啟 [本機概念版](http://127.0.0.1:5503/experiments/assembly/index.html)。版面、動畫、共用資料與操作方式見 [概念版維護說明](docs/assembly-concept.md)。本輪只提供本機比較，未推送或部署。
+改版前完整ZIP：`C:\Users\Louis\Desktop\CWLI\backups\personal-site-1.1.1-2026-12-01.zip`，共231項。SHA-256：`C310288267EA99618049AF2FA38B3EC69AE2B5691FEDD8395F935B88D5DD9D00`。
+
+Git備份tag：`backup/v1.1.1-before-workbench-2026-12-01`，對應提交 `4c68fcb01f0400d291d173a72dfe858c2d1e77cd`。classic仍與專案共用內容及工具；要取得完整改版前狀態，使用ZIP或該tag。
 
 ## 開啟網站
 
 **直接雙擊根目錄的 `開啟網站.html`**，就會開啟 `dist/index.html`。也可以直接將 `dist/index.html` 拖進瀏覽器。
 
-所有前端資源均在本專案內，不需要 CDN、安裝套件或建置；介紹、作品詳情、技術搜尋與履歷可在本機使用。外部作品連結、Email 與 LINE 則連到對應網站或應用程式。
+所有前端資源均在本專案內，不需要CDN、安裝套件或建置；新版介紹與工具入口，以及原版詳情、技術搜尋與履歷使用本機檔案。本機HTTP瀏覽器回歸結果見QA，未將尺寸模擬當作實體手機安裝驗證。外部作品連結、Email 與 LINE 則連到對應網站或應用程式。
 
 需要 HTTP 預覽時，在本資料夾執行：
 
@@ -30,114 +35,81 @@ node scripts/preview.mjs
 
 ```text
 personal-site/
-├─ 開啟網站.html             雙擊開啟本機網站
-├─ README.md                 本說明與 Git 使用方式
-├─ QA.md                     驗證紀錄與限制
-├─ CHANGELOG.md              改版摘要；與 data/version.js 同步
-├─ .editorconfig             UTF-8 與兩格縮排設定
-├─ .gitattributes            Git 文字換行與圖片格式設定
-├─ .gitignore                Git 排除暫存檔與憑證
-├─ dist/                     完整網站；可直接開啟與修改
-│  ├─ index.html             主內容版面與頁首／頁尾掛載點
-│  ├─ data/                  結構化設定，日常改文字與連結優先到這裡
-│  │  ├─ site.js             網站名稱與共用個人資料
-│  │  ├─ header.js           頁首品牌、導覽、聯絡按鈕
-│  │  ├─ footer.js           頁尾短句、版權與連結標籤
-│  │  └─ version.js          版本號、日期與改版摘要
-│  ├─ components/            共用頁首頁尾的 HTML 與行為
-│  │  ├─ shared.js           文字跳脫與連結處理
-│  │  ├─ header.js           頁首呈現、漢堡選單與選中狀態
-│  │  ├─ footer.js           頁尾呈現與版權年份
-│  │  └─ site-shell.js       共用元件掛載；先於 app.js 載入
-│  ├─ content.js             能力、作品、技術主題、履歷；引用共用 profile
-│  ├─ styles.css             共用版面、手機版、列印版
-│  ├─ studio.css             個人工作室首頁、作品舞台與微互動
-│  ├─ tools.css              小工具卡片、搜尋分類與首頁入口
-│  ├─ work.css               作品展示、專案縮圖、卡片與詳情的響應式排版
-│  ├─ app.js                 導覽、列表、搜尋、分類、詳情與列印
-│  ├─ tools/                 羽球 badminton/、FANUC 查找 fanuc-macro/、加工 machining-calculator/
-│  │  └─ machining-calculator/
-│  │     ├─ thread-data.js       M／MF／UNC／UNF 工件螺紋限界與來源
-│  │     ├─ thread-extra-data.js BA／BSW／BSF／G 基本牙型與來源
-│  │     ├─ thread-extended-data.js 公制／統一牙擴充、Tr／Pg 公稱規格
-│  │     ├─ thread-bsp-data.js   R／Rc／Rp 管牙基本尺寸、錐度與基準面
-│  │     ├─ thread-npt-data.js   NPT／NPTF 歷史基本節徑與 L1
-│  │     ├─ thread-search.js     牙系別名、完整尺寸與牙距的純搜尋規則
-│  │     ├─ thread-ui.js         螺紋搜尋、內外牙、單位、規格收藏與複製
-│  │     └─ thread-library.css   螺紋查表的獨立響應式版面
-│  └─ assets/                共用 theme.css、頭像、圖示與專案截圖
+├─ 開啟網站.html                雙擊開啟本機正式首頁
+├─ README.md／CHANGELOG.md／QA.md 維護、版次與歷史驗證
+├─ dist/
+│  ├─ index.html               2.0工程工作台與靜態後備內容
+│  ├─ classic.html             1.1.1原版入口、知識庫與履歷
+│  ├─ workbench/
+│  │  ├─ styles.css            新版深色外觀、手機版與選框
+│  │  ├─ content.js            共用資料綁定與手機導覽
+│  │  └─ motion.js             多游標組裝、時鐘與播放控制
+│  ├─ data/                    site.js／header.js／footer.js／version.js
+│  ├─ versions/1.1.1/          原版凍結的header.js／version.js
+│  ├─ components/
+│  │  ├─ shared.js             共用文字與網址處理
+│  │  ├─ workbench-shell.js    新版頁首頁尾、版次及舊hash轉址
+│  │  └─ header.js／footer.js／site-shell.js 原版元件
+│  ├─ content.js               兩版共用作品、工具、知識與履歷
+│  ├─ app.js                   原版切頁、搜尋、詳情與列印
+│  ├─ styles.css／studio.css／tools.css／work.css 原版樣式
+│  ├─ tools/                   羽球、FANUC查找、加工計算工具
+│  ├─ assets/                  照片、專案截圖、共用theme.css與品牌圖
+│  └─ experiments/assembly/    升版前的獨立概念預覽
 ├─ docs/
-│  ├─ project-structure.md   主站資料／元件分層、修改位置與版次流程
-│  ├─ brand-logo.md          I3 正式標誌、圖示檔名、匯出與快取說明
-│  ├─ support-center-case.md 代表作品的事實與畫面來源
-│  ├─ badminton-tool.md      羽球工具複本、修改位置與驗證說明
-│  ├─ fanuc-macro-tool.md    FANUC 資料、手冊來源及工具維護方式
-│  └─ machining-calculator.md 加工計算、單位、公式來源與維護方式
-├─ scripts/
-│  ├─ preview.mjs            可選的本機預覽工具
-│  ├─ build-brand-icons.mjs  從同一 SVG 同步正式 I3／相容圖示與 Manifest
-│  ├─ check-brand-icons.mjs  SVG 安全區、PNG／ICO、安裝資訊與引用檢查
-│  ├─ check-fanuc.mjs        FANUC 條目、來源關聯及 G65 引數對照檢查
-│  ├─ check-site-shell.mjs   頁首／頁尾資料、元件、載入與版本結構檢查
-│  ├─ check-machining.mjs    加工公式、輸入驗證與單位換算檢查
-│  ├─ check-thread-data.mjs  螺紋限界／基本牙型、合併資料與來源檢查
-│  ├─ check-thread-library.mjs 全部擴充牙系、管牙基準與搜尋檢查
-│  └─ publish-source.mjs     可選的 Sites 發佈工具
-└─ .openai/hosting.json      既有 Sites 身分與部署設定
+│  ├─ project-structure.md     新舊版分層、網址及修改流程
+│  ├─ assembly-concept.md      正式工作台及組裝動畫維護
+│  ├─ brand-logo.md            深色I3、藍版保留與圖示匯出
+│  └─ 其餘案例與工具文件      Support Center、羽球、FANUC、加工及公差
+├─ scripts/                   本機預覽、圖示匯出及各項資料檢查
+└─ .github/workflows/pages.yml GitHub Pages驗證、封裝與發布
 ```
 
-`.git/` 保存本機版本紀錄；`.staging/` 是先前發佈保留的封裝資料，已排除於 Git 之外，不是日常編輯的位置。
+`.git/` 保存版本紀錄；`.preview/` 與 `.staging/` 為已忽略的本機驗證／封裝資料，不是日常編輯位置。原有工具資料檔、SVG及授權皆保留；細部結構見各工具文件。
 
 ## 維護內容
 
-主站頁首、頁尾與個人資料已拆分：`dist/data/site.js` 管理姓名與聯絡資料，`header.js` 管理導覽，`footer.js` 管理頁尾，`version.js` 管理版次；HTML 與選單程式放在 `dist/components/`。詳細修改範例與版本流程見 [主站結構說明](docs/project-structure.md)，每次改版摘要放在 [CHANGELOG.md](CHANGELOG.md)。
+個人資料、導覽、頁尾及版次集中於 `dist/data/site.js`、`header.js`、`footer.js`、`version.js`。新工作台由 `components/workbench-shell.js` 產生頁首頁尾並處理舊分享網址；`workbench/content.js` 綁定資料與手機導覽，`workbench/motion.js` 管理組裝演示。
 
-作品與知識內容繼續編輯 `dist/content.js`：
+原版 `classic.html` 使用凍結的 `versions/1.1.1/header.js`、`version.js`，沿用 `app.js`、`components/site-shell.js` 及舊CSS。不要把原版切頁程式載入新版首頁。完整維護流程見 [主站結構說明](docs/project-structure.md)。
 
-- `profile`：引用 `data/site.js` 的同一份資料；姓名、職稱、簡介與聯絡方式請改 `data/site.js`，不用另外複製到本檔。
-- `showcase`：首頁可切換的專案畫面，包含按鈕標籤、標題、圖片路徑、說明與對應正式網址。
-- `tools`：個人小工具清單，已加入「羽球開打」、「FANUC Macro B 指令手冊」及「加工計算工具箱」。填入工具名稱、分類、用途、標籤與網址後，工具箱會自動產生卡片、分類與搜尋。
-- `competencies`：四類能力，會同步顯示在首頁與履歷。
-- `projects`：每個案例保留背景、方法、證據與下一步；只有可確認的成果才加入。只在一筆作品設定 `featured: true` 選擇代表作，`highlights` 保存參與重點，`previewIds` 對應該作品在 `showcase` 的畫面 ID，`previewTitle` 設定預覽框名稱；個人工程網站的 `cover`／`coverAlt` 設定實際縮圖與圖片說明。
-- `knowledge`：每個主題包含分類、關鍵字與文章段落。現有 8 篇為整理範本；轉成正式文章時，需同步調整 `app.js` 的範本顯示文字。
-- `resume`：個人摘要、技術清單與待補資料。
+`dist/content.js` 繼續作為共用內容來源：
 
-`dist/assets/theme.css` 管理主站與小工具共用配色；`dist/styles.css` 管理共用版面與列印版；`dist/studio.css` 管理新版首頁排版與微互動。`dist/app.js` 管理導覽、作品舞台、案例詳情、知識搜尋與分類。
+- `profile`：引用 `SITE_SETTINGS.profile`，姓名與聯絡方式只改 `data/site.js`。
+- `projects`：背景、參與範圍、方法、證據及下一步；新版取用既有案例摘要，詳情留在classic。
+- `tools`：三個既有工具的名稱、用途、分類與網址。原版自動產生分類與搜尋；新版更新現有工具列，新增工具時需同步增加 `index.html` 的 `data-tool` 入口。
+- `showcase`、`competencies`：供原版首頁、作品預覽與履歷使用；新版固定圖像及技術區排版在 `index.html`。
+- `knowledge`：技術分類、關鍵字與文章段落。現有8篇是整理範本，不作已驗證實績。
+- `resume`：個人摘要、技術標籤與待補資料，呈現在 `classic.html#resume`。
 
 ## 最常用的修改方式
 
+下列路徑均相對 `dist/`。
+
 | 想修改什麼 | 編輯位置 |
 | --- | --- |
-| 姓名、職稱、簡介、聯絡方式、網站名稱 | `data/site.js` 的 `profile`／`siteName` |
-| 頁首品牌、選單文字與順序、聯絡按鈕 | `data/header.js` |
-| 頁尾短句、版權起始年、連結標籤 | `data/footer.js` |
-| 頁首／頁尾 HTML 與漢堡選單行為 | `components/header.js`／`components/footer.js` |
-| 個人 Logo、手機主畫面圖示 | `assets/brand/louis-li-mark.svg`；改後執行 `node scripts/build-brand-icons.mjs` |
-| 主站版次與改版摘要 | `data/version.js`／根目錄 `CHANGELOG.md` |
-| 首頁專長與履歷能力 | `content.js` 的 `competencies` |
-| 新增作品、補上成果與證據 | `content.js` 的 `projects` |
-| 新增技術主題與文章段落 | `content.js` 的 `knowledge` |
-| 履歷摘要、技術與待補資料 | `content.js` 的 `resume` |
-| 首頁大標題、主內容固定介紹 | `index.html` 的繁體中文分區 |
-| 首頁展示的專案畫面與連結 | `content.js` 的 `showcase` |
-| 新增自己的小工具 | `content.js` 的 `tools`；本機程式放在 `dist/tools/` |
-| 主站與工具的背景、文字、按鈕及卡片色彩 | `assets/theme.css` 的共用色彩變數 |
-| 首頁錯落卡片、漂浮標籤、畫面舞台 | `studio.css` 的繁體中文分區 |
-| 小工具的卡片與搜尋分類版面 | `tools.css` 的繁體中文分區 |
-| 作品頁的代表作、專案卡片、縮圖與詳情字級 | `work.css` 的繁體中文分區 |
-| 螺紋工件限界、基本牙型與公稱規格 | `tools/machining-calculator/thread-data.js`、`thread-extra-data.js`、`thread-extended-data.js` |
-| R／Rc／Rp 與 NPT／NPTF 管牙資料 | `tools/machining-calculator/thread-bsp-data.js`／`thread-npt-data.js` |
-| 螺紋搜尋、查表、規格收藏與版面 | `tools/machining-calculator/thread-search.js`、`thread-ui.js`、`thread-library.css` |
-| 手機與列印版面 | `styles.css` 的響應式與列印區塊 |
-| 搜尋、切頁與詳情行為 | `app.js` 的編號功能區塊 |
+| 姓名、職稱、簡介、聯絡方式與網站名稱 | `data/site.js` |
+| 新版導覽、聯絡入口與Logo路徑 | `data/header.js` |
+| 頁尾短句、版權起始年與連結 | `data/footer.js` |
+| 新版頁首頁尾HTML、舊分享網址轉址 | `components/workbench-shell.js` |
+| 新版固定文案、作品圖片、增加工具列 | `index.html` |
+| 新版資料綁定、手機選單與相對網址 | `workbench/content.js` |
+| 新版深色配色、字級及手機版 | `workbench/styles.css` |
+| 多游標、暫停／重播、速度與跟隨 | `workbench/motion.js` |
+| 作品、工具、技術主題與履歷資料 | `content.js` |
+| 原版首頁、工具列表及作品詳情外觀 | `studio.css`、`tools.css`、`work.css` |
+| 原版共用版面與履歷列印 | `styles.css` |
+| 原版切頁、搜尋、詳情及列印操作 | `app.js` |
+| 工具共用淺藍色系 | `assets/theme.css` |
+| 個人Logo與手機主畫面圖示 | `assets/brand/louis-li-mark.svg`；執行 `node scripts/build-brand-icons.mjs` 匯出 |
+| 版次與改版摘要 | `data/version.js`、根目錄 `CHANGELOG.md` |
+| 工具核心、來源及資料 | `tools/` 對應目錄，詳見工具文件 |
 
-用 VS Code 或其他支援 UTF-8 的文字編輯器開啟整個資料夾。修改後儲存，再重新整理瀏覽器；若仍看到舊樣式，可按 Ctrl+F5。
-
-新增資料時，複製同類型的一整個物件，保留欄位名稱與逗號。`projects` 與 `knowledge` 的 `id` 應維持唯一且穩定，因為它會成為詳情網址的一部分。
+以支援UTF-8的編輯器開啟整個專案，儲存後重新整理；必要時按Ctrl+F5。新增資料保留欄位、逗號與穩定id，避免舊作品／筆記網址失效。
 
 ## 新增自己的小工具
 
-上方導覽「小工具」與首頁「打開工具箱」皆通往 `#tools`。目前已有「羽球開打」，程式位於 `dist/tools/badminton/`；詳細修改說明見 `docs/badminton-tool.md`。
+新版「小工具」連到首頁 `#tools` 段落；分類與搜尋保留在 `classic.html#tools`。羽球工具程式位於 `dist/tools/badminton/`，詳見 `docs/badminton-tool.md`。
 
 「FANUC Macro B 指令手冊」位於 `dist/tools/fanuc-macro/`，涵蓋 Macro B 與銑床／加工中心常用 G、M 指令。條目與來源分別在 `macro-data.js`、`command-data.js` 維護；支援代碼別名、變數範圍、中文及多詞搜尋、用途分類、收藏、複製與 G65 引數對照。修改後可執行 `node scripts/check-fanuc.mjs` 檢查資料。完整說明見 `docs/fanuc-macro-tool.md`。
 
@@ -157,7 +129,7 @@ FANUC 手機版的 App 外觀集中於同目錄 `mobile.css`；固定搜尋、�
 
 本機偏好使用三鍵：`cwli-machining-preferences-v1` 保存顯示單位與工具收藏；`cwli-thread-reference-v1` 保存螺紋與規格收藏；`cwli-iso-tolerance-v1` 保存公差查詢與規格收藏。原手動計算輸入只留在本次開啟期間。修改後執行 `node scripts/check-machining.mjs`、`node scripts/check-thread-data.mjs`、`node scripts/check-thread-library.mjs` 及 `node scripts/check-iso-tolerance.mjs`，分別檢查原核心、螺紋與公差。完整維護方式見 `docs/machining-calculator.md` 及 `docs/iso-tolerance.md`。
 
-2026-11-23 本輪保存在本機，未推送遠端或發佈線上版本。完整資料庫與搜尋的 50 組檢查、原資料 18 組、原計算 14 組皆通過；本次 NPTF 截形範圍另完成 12 項介面檢查。各次歷史驗證與最新截圖位置見 `QA.md`。
+歷史紀錄（2026-11-23）：當輪保存在本機，未推送遠端或發佈線上版本。完整資料庫與搜尋的 50 組檢查、原資料 18 組、原計算 14 組皆通過；本次 NPTF 截形範圍另完成 12 項介面檢查。各次歷史驗證與最新截圖位置見 `QA.md`。
 
 加工工具首頁與收藏頁的五張原創加工插圖放在同目錄 `illustrations/`，使用 SVG 保持放大清晰；桌機與手機的插圖尺寸由 `app.css` 的 `.category-art` 調整。
 
@@ -181,21 +153,20 @@ tools: [
 ```
 
 - 自己的 HTML 工具可放在 `dist/tools/my-tool/index.html`，相關 CSS、JavaScript、圖片放在同一工具子資料夾；`url` 使用相對於 `dist/index.html` 的路徑。
-- 已上線的工具可直接將 `url` 換成完整 HTTP(S) 網址，點選後會在新分頁開啟。
+- 已上線工具的 `url` 可填完整HTTP(S)網址；原版工具清單以新分頁開啟，新版依HTML入口設定。
 - `icon` 可填 `calculator`、`code`、`document`、`grid`、`badminton`；未指定時使用方格圖示。
-- 分類會從 `category` 自動建立，搜尋涵蓋名稱、分類、說明、來源與標籤。
-- 工具網址尚未填好時，卡片會顯示「入口待補」，不產生無效的開啟按鈕。
+- 原版分類會從 `category` 自動建立，搜尋涵蓋名稱、分類、說明、來源與標籤；新版新增工具需另加HTML入口。
+- 原版工具網址未填好時顯示「入口待補」；新版固定工具列需保留有效的靜態後備網址。
 - 此版透過本機程式檔維護工具清單，沒有線上新增／刪除後台。
 
 ## 配色設定
 
-參考 [links.cwli.dev](https://links.cwli.dev/) 的淺藍、白、青色與淡紫漸層。常用色彩集中在 `assets/theme.css`，個人站、羽球、FANUC 與加工工具共同載入：
+2.0工作台使用 `workbench/styles.css` 的深色背景、大字及青色重點；I3圖示底色與負形為 `#101214`。原版與小工具保留參考 [links.cwli.dev](https://links.cwli.dev/) 的淺藍、白、青及淡紫系，共用變數在 `assets/theme.css`：
 
-- 背景基色：`#eef8ff`
-- 主要文字：`#172033`
-- 重點藍色：`#0ea5e9`
-- 深藍文字與按鈕：`#0369a1`
-- 青色點綴：`#67e8f9`
+- 背景 `#eef8ff`、文字 `#172033`。
+- 重點藍 `#0ea5e9`、深藍 `#0369a1`、青色 `#67e8f9`。
+
+新版深色首頁與工具淺藍介面分開維護，避免修改首頁時連帶改變計算工具的狀態分色。
 
 ## Git 版本管理（繁體中文）
 
@@ -222,15 +193,15 @@ git log --oneline -5
 git push origin main
 ```
 
-`.github/workflows/pages.yml` 會自動驗證 FANUC、加工計算、螺紋與 ISO 公差資料，再將 `dist/` 裡的網站內容發布到根網址。驗證失敗時不會執行發布。可在儲存庫的 [Actions](https://github.com/Ulysses-Li/personal-site/actions) 查看進度，也可手動執行「發布個人網站」。
+`.github/workflows/pages.yml` 會驗證網站與品牌資源、FANUC、加工計算、螺紋及ISO公差資料，再將 `dist/` 裡的網站內容發布到根網址。驗證失敗時不會執行發布。可在儲存庫的 [Actions](https://github.com/Ulysses-Li/personal-site/actions) 查看進度，也可手動執行「發布個人網站」。
 
 GitHub Pages 的發布來源使用 **GitHub Actions**，自訂網域保留 `lab.cwli.dev`，並啟用 HTTPS。不要改回 `main / (root)` 的分支發布，否則根目錄的 README 會再次被當成首頁。根目錄的 `CNAME` 保存網域名稱；工作流程會將它放入網站封裝。
 
 網站檔案繼續在本機的 `dist/` 維護，正式網址不需要加 `/dist/`。`.openai/hosting.json` 與 `scripts/publish-source.mjs` 保留原 Sites 設定，與這個 GitHub Pages 發布流程分開。
 
-## 第一版已實作
+## 1.1.1原版功能（保留於classic.html）
 
-五個導覽頁面、作品詳情、小工具分類與搜尋、可分享的主題網址（例如 `#notes/cam-review-checklist`）、搜尋與分類交集、空結果提示、手機選單、鍵盤操作、可列印的履歷版面。
+以下為原版功能紀錄：五個導覽頁面、作品詳情、小工具分類與搜尋、可分享主題網址（例如 `classic.html#notes/cam-review-checklist`）、搜尋與分類交集、空結果提示、手機選單、鍵盤操作、可列印的履歷版面。
 
 首頁改為個人數位工作室：Support Center 真實畫面手動切換、方向鍵選擇、對應實際工具連結、錯落作品與筆記入口、捲動進場與桌機作品卡輕微傾角。啟用「減少動態效果」時，保留功能並停止漂浮、進場與傾角動畫。
 

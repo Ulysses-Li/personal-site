@@ -1,6 +1,19 @@
 # 網站驗證紀錄
 
-更新日期：2026-11-24
+更新日期：2026-12-01
+
+## 工程工作台正式版（2.0.0，2026-12-01）
+
+- 正式入口改為 `dist/index.html`，工作台外觀／資料綁定／動畫分為 `workbench/styles.css`、`content.js`、`motion.js`；`components/workbench-shell.js` 管理共用頁首頁尾、版次及舊hash相容。
+- 原版保存為 `classic.html`，使用凍結的 `versions/1.1.1/header.js`、`version.js`。改版前另有231項完整ZIP `C:\Users\Louis\Desktop\CWLI\backups\personal-site-1.1.1-2026-12-01.zip` 與Git備份tag；SHA-256及提交碼記於README與主站結構文件。
+- 深色I3的master底色及負形為 `#101214`，白／青及三層幾何未變；正式引用改為 `louis-li-i3-dark` SVG、六尺寸PNG與ICO，原藍版I3及 `louis-li-i3-blue-original.svg` 保留。
+- 本機HTTP瀏覽器已確認新版2.0.0 metadata、深色SVG／Apple圖示路徑及41個演出圖層。舊作品深連結與 `#notes` 會轉至classic相同hash，履歷入口可開啟；`classic.html#home` 仍呈現1.1.1藍版首頁。
+- 430／320px手機尺寸無橫向溢出，選單切到tools後收合且目的段落焦點正確；手機三個游標、Space暫停與完成操作正常。瀏覽器console沒有JavaScript錯誤。
+- `check-workbench.mjs` 13／13、原版 `check-site-shell.mjs` 13／13、`check-brand-icons.mjs` 11／11通過。FANUC 83筆條目、加工14組、螺紋原資料18組／完整資料庫50組、ISO公差30組檢查均已實跑通過。
+- Manifest的id、start_url及scope保持不變；`index.html#home` 啟動新版hero。沒有新增Service Worker，亦未把桌機／手機尺寸模擬當作實體iPhone安裝或系統圖示更新驗證。
+- 部署沿用 `lab.cwli.dev` 的GitHub Pages流程；結果以GitHub Actions對應提交為準，線上版次與資源核對另存 `.preview/workbench-v2-release.json`。上述本機結果不代替線上部署結果。
+
+下方完整保留各歷史版的當時驗證；其中「正式」、「新版」、「尚未發布」等敘述均以各段日期為範圍，不代表2.0現況。
 
 ## I3 正式定稿（1.1.1，2026-11-24）
 

@@ -1,38 +1,56 @@
-# 工程工作台・多游標動態概念版
+# 工程工作台與多游標組裝維護
 
-日期：2026-12-01。獨立預覽入口：`dist/experiments/assembly/index.html`。正式主站 `dist/index.html` 與 1.1.1 版次不變；本輪不推送或替換正式網站。
+更新：2026-12-01，正式版2.0.0。原獨立概念版已升為 `dist/index.html` 正式首頁；日常修改使用 `dist/workbench/`。原 `dist/experiments/assembly/` 保留作設計過程參考，修改該目錄不會更新正式首頁。
 
-## 使用
+本機瀏覽器與資料回歸見 [QA.md](../QA.md)；工作台結構檢查執行 `node scripts/check-workbench.mjs`。發布沿用 `lab.cwli.dev` 的GitHub Pages流程，部署結果以GitHub Actions對應提交為準，線上核對另存 `.preview/workbench-v2-release.json`；本文件不以本機結果宣稱部署成功。
 
-在專案根目錄執行 `node scripts/preview.mjs`，開啟：
+## 使用與入口
 
-<http://127.0.0.1:5503/experiments/assembly/index.html>
+在專案根目錄執行 `node scripts/preview.mjs`，開啟 <http://127.0.0.1:5503/>。原版在 <http://127.0.0.1:5503/classic.html#home>；獨立設計預覽仍在 `/experiments/assembly/index.html`。
 
-預設直接顯示完整頁面。按「看它組裝起來」或底部「組裝」即可播放；控制列提供暫停、跟隨、速度、直接完成及重播。Space 播放／暫停，R 重播，A 切換跟隨，1／2／3 分別為 1／2／0.5 倍，Escape 直接完成。焦點在按鈕時使用原生鍵盤操作，不攔截輸入欄位。
+預設直接顯示完整內容。按「看它組裝起來」或控制列「組裝」才開始演出；控制列提供暫停／繼續、跟隨、速度、完成及重播。Space播放／暫停、R重播、A切換跟隨，1／2／3分別為1／2／0.5倍，Escape直接完成。焦點在按鈕時保留原生鍵盤操作，輸入欄位及組合快捷鍵不攔截。
 
-## 檔案劃分
+## 正式版檔案
 
-| 檔案 | 修改位置 |
+| 檔案 | 責任 |
 | --- | --- |
-| `dist/experiments/assembly/index.html` | 頁首、介紹、作品、工具、技術與聯絡的語意結構；保留可讀靜態內容 |
-| `dist/experiments/assembly/styles.css` | 深色工作台、輪廓大字、實際作品畫面、手機版及動畫選框 |
-| `dist/experiments/assembly/content.js` | 綁定共用姓名、職稱、聯絡、工具與作品說明；手機導覽 |
-| `dist/experiments/assembly/motion.js` | 游標、圖層排程、虛擬時鐘、捲動跟隨及鍵盤控制 |
-| `dist/data/site.js` | 主站與概念版共用個人資料 |
-| `dist/content.js` | 主站與概念版共用作品與工具內容 |
+| `dist/index.html` | 介紹、作品、工具、技術與聯絡的語意結構、固定文案、圖片及靜態後備內容 |
+| `dist/workbench/styles.css` | 深色工作台、輪廓大字、手機排版、游標與選框外觀 |
+| `dist/workbench/content.js` | 共用個人資料、案例摘要、工具連結及手機導覽綁定 |
+| `dist/workbench/motion.js` | 多游標、圖層排程、虛擬時鐘、播放控制、跟隨及動態偏好 |
+| `dist/components/workbench-shell.js` | 新版頁首頁尾、版次metadata與舊分享網址轉址 |
+| `dist/data/site.js` | 兩版共用姓名、職稱、簡介及聯絡方式 |
+| `dist/data/header.js`、`footer.js`、`version.js` | 新版導覽、頁尾與2.0版次 |
+| `dist/content.js` | 兩版共用作品、工具、技術索引及履歷內容 |
 
-動畫以 `[data-build-group]` 分段、`[data-build]` 選取圖層。修改排列時保留語意區塊；新增需演出的元素可加 `data-build`，不必手寫每個座標。桌機六個游標、手機三個；標籤是設計演示角色，不是真實多人連線或 AI 派工。
+正式版載入順序為共用data → `content.js` → `components/shared.js` → `components/workbench-shell.js` → `workbench/content.js` → `workbench/motion.js`。使用一般defer script，不載入原版的 `app.js`，也不以fetch插入頁面。工具網址依工作台腳本位置解析至網站根目錄，不以目前hash或預覽資料夾猜路徑。
 
-## 參考與實作
+新增工具時，先改 `dist/content.js` 的 `tools`，再在正式HTML增加對應的 `data-tool` 入口及有效的靜態網址；新版不會自動生成原版的工具分類／搜尋頁。
 
-視覺方向參考 [Ravi Paribrajak 的公開網站](https://ravi-paribrajak.vercel.app/)：深色點陣、輪廓大字、多游標選框及組裝播放控制。該站公開回應為單一 HTML、內嵌 CSS 與 JavaScript，未見 React／Next.js 載入標記；18 個 DOM 游標配合時間軸顯示事先寫好的內容。技能清單裡出現 Next.js 不代表網站本身用 Next.js。
+## 動畫與焦點
 
-本概念版重新編寫版面與動畫，使用自己的 I3 標誌、個人資料、作品及圖片；沒有複製參考站的照片、文案或腳本。使用原生 DOM、CSS 和 `requestAnimationFrame`，不依賴外部字型、動畫套件、網路 AI 或後端。暫停取消 RAF，完成後不持續跑游標迴圈；使用者自行捲動會關閉跟隨，點段落連結則先顯示全部內容。
+動畫以 `[data-build-group]` 分段、`[data-build]` 選取圖層；桌機六個游標、手機三個。新增演出元素時保留語意分組，不必手寫每個游標座標。游標標籤是設計演示角色，不是真實多人連線或AI派工。
 
-預設內容可直接閱讀，JavaScript 未載入仍保留靜態頁面；`prefers-reduced-motion: reduce` 直接使用靜態版，不建立游標動畫。既有小工具連結直接開啟正式工具檔案，沒有另做假的計算或資料結果。
+開始時把焦點移至持續可用的播放控制，未顯示圖層設為inert；顯示完成或結束演出時解除。暫停取消RAF，繼續沿同一虛擬時鐘播放，完成後不保留游標迴圈。「完成」按鈕收起前把其焦點移回播放按鈕；手機選單Escape返回展開按鈕，選段落後焦點移到目的區塊。
 
-本機瀏覽器已確認完整頁面、41 個演出圖層、6 張圖片載入、桌機六游標／手機三游標、暫停後進度不變、繼續與自然完成、直接結束及重播。430px／320px 沒有橫向溢出；手機漢堡、切換段落、自動收合與 Escape 焦點返回正常。內文至少 16px，主要操作至少 14px。
+手動滾輪、觸控及方向／Page／Home／End捲動會關閉跟隨。點站內段落連結時先結束組裝，讓目標完整可讀。頁面切到背景會暫停；`prefers-reduced-motion: reduce` 使用靜態內容，動態切換偏好時也會完成演出並移開隱藏控制列的焦點。
 
-組裝開始會將焦點移至持續可用的播放控制；尚未顯示的圖層設為 inert，顯示後或完成時解除。「完成」按鈕隱藏前會將其焦點移回播放按鈕。減少動態模式及播放狀態另外以執行正式腳本的 Node VM 檢查，不冒稱已調整真實裝置的系統設定。
+## 新舊網址相容
 
-本機瀏覽器驗證與畫面另存專案忽略目錄 `.preview/assembly-concept-*.jpg`。未發布前，只有本機預覽網址可看見這一版。
+| 入口 | 2.0處理方式 |
+| --- | --- |
+| `#home` | 新版主視覺，沿用Manifest啟動入口 |
+| `#about`、`#work`、`#tools`、`#stack`、`#contact` | 新版同頁段落 |
+| `#notes`、`#notes/<id>` | 轉至 `classic.html` 的相同hash |
+| `#resume` | 轉至 `classic.html#resume` |
+| `#work/<id>` | 轉至 `classic.html#work/<id>` |
+
+新頁首／頁尾的技術筆記與履歷入口直接指向classic。原版自身的 `classic.html#work`、`classic.html#tools` 分類與搜尋功能繼續保留。
+
+## 參考與保留範圍
+
+最初視覺研究參考 [Ravi Paribrajak公開網站](https://ravi-paribrajak.vercel.app/) 的深色點陣、輪廓字、多游標與播放控制。本專案重新編寫版面及動畫，使用Louis Li的標誌、資料與專案畫面，沒有複製參考站的照片、文案或腳本。
+
+新版維持原生DOM、CSS與requestAnimationFrame，不依賴外部字型、動畫套件、AI服務或後端。JavaScript未載入時保留HTML靜態內容；三個工具直接連到既有實作，不另造展示結果。手機尺寸與減少動態的本機驗證不等同實體iPhone／Android測試。
+
+完整備份位置、Git tag與凍結範圍見 [主站結構](project-structure.md)；品牌深色原稿及藍版保留見 [品牌文件](brand-logo.md)。

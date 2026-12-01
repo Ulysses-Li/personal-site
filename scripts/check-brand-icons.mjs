@@ -15,6 +15,7 @@ const iconPath = size => `assets/brand/louis-li-icon-${size}.png`;
 const masterPath = 'assets/brand/louis-li-mark.svg';
 const read = path => readFile(new URL(path, dist));
 const html = (await read('index.html')).toString('utf8');
+const classicHtml = (await read('classic.html')).toString('utf8');
 const master = await read(masterPath);
 const manifest = JSON.parse((await read('site.webmanifest')).toString('utf8'));
 const pngFiles = new Map(await Promise.all(sizes.map(async size => [size, await read(iconPath(size))])));
@@ -236,7 +237,7 @@ await check('HTML 的 Apple／Manifest／favicon 與 title、meta 指向一致',
   assert.match(meta['theme-color'], /^#[\da-f]{6}$/i);
 });
 
-await check('頁首正式 render 使用本機品牌圖，保留名稱與原五個導覽網址', async () => {
+await check('共用品牌路徑有效，原版 renderer 與五個舊版功能頁仍可用', async () => {
   assert.ok((await readFile(localAsset(header.brandImage))).equals(master));
   const rendered = context.SiteHeader.render(settings, header);
   const brand = tags(rendered, 'a').find(link => link.class?.split(/\s+/).includes('brand'));
@@ -246,7 +247,7 @@ await check('頁首正式 render 使用本機品牌圖，保留名稱與原五�
   assert.ok(Number(image.width) > 0 && Number(image.height) > 0);
   assert.equal(brand.href, '#home');
   assert.equal(brand['aria-label'], settings.profile.name + ' 首頁');
-  const views = tags(html, 'section').filter(section => section.class?.split(/\s+/).includes('view'));
+  const views = tags(classicHtml, 'section').filter(section => section.class?.split(/\s+/).includes('view'));
   const navigation = tags(rendered, 'a').filter(link => link['data-view']);
   for (const id of requiredViews) {
     assert.ok(header.navigation.some(item => item.id === id));

@@ -36,7 +36,7 @@ const manifest = {
   start_url: './index.html#home',
   scope: './',
   display: 'standalone',
-  background_color: '#eef8ff',
+  background_color: backgroundColor,
   theme_color: backgroundColor,
   icons: [
     { src: `${brandStem}-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
