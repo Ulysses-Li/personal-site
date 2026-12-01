@@ -6,6 +6,12 @@
 
 個人標誌已選定 **I3「切角精修」**：白色 L、青色背片與藍色負形刻線三層構成，主切角 32、內切角 16，均為 45°。維護原稿位於 `dist/assets/brand/louis-li-mark.svg`，正式引用採 `louis-li-i3.*` 檔名，降低沿用舊圖示快取的機會；六個 PNG 尺寸與相容圖示由同一份原稿產生。修改及重新輸出方式見 [品牌圖示說明](docs/brand-logo.md)。本輪維護版次為 `1.1.1`（2026-11-24），正式網址為 `lab.cwli.dev`，部署狀態以 GitHub Actions 的對應提交為準。
 
+## 獨立概念預覽
+
+2026-12-01 新增「工程工作台」：深色輪廓大字、多游標選框與逐層組裝演出。使用既有 I3 標誌、作品與工具，正式首頁保持 1.1.1。
+
+執行 `node scripts/preview.mjs` 後，開啟 [本機概念版](http://127.0.0.1:5503/experiments/assembly/index.html)。版面、動畫、共用資料與操作方式見 [概念版維護說明](docs/assembly-concept.md)。本輪只提供本機比較，未推送或部署。
+
 ## 開啟網站
 
 **直接雙擊根目錄的 `開啟網站.html`**，就會開啟 `dist/index.html`。也可以直接將 `dist/index.html` 拖進瀏覽器。
