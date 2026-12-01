@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.2.1',
+  version: '2.3.0',
   updatedAt: '2026-12-01',
-  summary: '修正手機與平板在聯絡區標題的中文描邊，改以青色實心顯示。'
+  summary: '簡化聯絡區粒子構圖，加入實心漸層重點字，組裝動畫按段落跟隨並留出閱讀時間。'
 };

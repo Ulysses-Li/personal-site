@@ -285,7 +285,7 @@ await check('真實外框初始化將舊深鏈導向同站 library 並保留 has
 await check('正式版／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.2.1');
+  assert.equal(version.version, '2.3.0');
   assert.equal(version.updatedAt, '2026-12-01');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
@@ -315,11 +315,12 @@ await check('動畫控制保留可讀靜態起點、輔助標籤與播放期間�
   }
   assert.equal(document.querySelector('.cursor-stage').getAttribute('aria-hidden'), 'true');
   assert.equal(document.querySelector('#identity-particles').getAttribute('aria-hidden'), 'true');
-  for (const id of ['particle-toggle', 'particle-next']) {
-    const button = document.querySelector('#' + id);
-    assert.equal(button.getAttribute('type'), 'button');
-    assert.ok(button.getAttribute('aria-label'));
-  }
+  const picture = document.querySelector('.particle-panel');
+  assert.equal(picture.getAttribute('aria-hidden'), 'true');
+  assert.equal(picture.querySelectorAll('button').length, 0);
+  assert.equal(picture.querySelectorAll('.particle-toolbar, .particle-caption').length, 0);
+  assert.ok(picture.querySelector('.particle-fallback').textContent.trim());
+  assert.equal(document.querySelector('.dock-speed-value').textContent.trim(), '1×');
   assert.equal(document.querySelector('.progress-track').getAttribute('role'), 'progressbar');
   assert.ok(document.querySelector('noscript')?.textContent.trim());
   assert.match(css, /html\.assembly-playing\s*\{[^}]*scroll-behavior:\s*auto/s);

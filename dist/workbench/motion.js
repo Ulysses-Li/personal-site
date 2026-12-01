@@ -5,10 +5,15 @@
  */
 (() => {
   'use strict';
-  // 01｜可調設定：角色數、每層時長、段落間隔；所有時間使用毫秒。
+  // 01｜可調設定：先轉場、再組裝、最後停留閱讀；所有時間使用毫秒。
   const CONFIG = {
-    duration: 1000,
-    sectionGap: 360,
+    duration: 1100,
+    sectionPreparation: 760,
+    scrollDuration: 650,
+    readingMinimum: 1100,
+    readingMaximum: 1500,
+    compactReadingExtra: 250,
+    speeds: [.75, 1, 1.5],
     agents: [
       { label: 'layout', color: '#7ddfff' },
       { label: 'toolpath', color: '#d3f690' },
@@ -33,8 +38,9 @@
   const progressbar = document.querySelector('.progress-track');
   const count = document.querySelector('#layer-count');
   const arrival = document.querySelector('#arrival-dialog');
-  let agents = [], tasks = [], totalTime = 0, elapsed = 0, previousTime = 0;
+  let agents = [], tasks = [], sections = [], totalTime = 0, elapsed = 0, previousTime = 0;
   let state = 'ready', speed = 1, follow = true, raf = 0, lastPercent = -1;
+  let currentSection = null, followMotion = null;
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   const ease = value => 1 - Math.pow(1 - clamp(value), 3);
 
@@ -58,17 +64,30 @@
     });
   }
 
-  // 03｜依語意段落排程。游標數較少的手機會拉開派工，避免同一游標任務重疊。
+  // 03｜依 data-build-group 語意段落排程，不追逐每個圖層的位置。
+  // 每段先預留轉場，再派工；全部圖層完成後留一段閱讀時間，手機稍加長。
   function plan() {
     tasks = [];
+    sections = [];
     let offset = 0;
     const stagger = Math.ceil(CONFIG.duration / agents.length) + 25;
     for (const group of groups) {
       const items = layers.filter(layer => layer.closest('[data-build-group]') === group);
-      items.forEach((element, index) => tasks.push({ element, group, start: offset + index * stagger, end: offset + index * stagger + CONFIG.duration, agent: index % agents.length, built: false }));
-      offset += Math.max(0, items.length - 1) * stagger + CONFIG.duration + CONFIG.sectionGap;
+      if (!items.length) continue;
+      const isHeader = group.dataset.buildGroup === 'header';
+      const preparation = isHeader ? 160 : CONFIG.sectionPreparation;
+      const reading = isHeader ? 450 : Math.min(CONFIG.readingMaximum, CONFIG.readingMinimum + items.length * 40) + (compact.matches ? CONFIG.compactReadingExtra : 0);
+      const contentStart = offset + preparation;
+      const buildEnd = contentStart + (items.length - 1) * stagger + CONFIG.duration;
+      const headingId = group.getAttribute('aria-labelledby');
+      const heading = headingId ? document.getElementById(headingId) : null;
+      // 首頁的輪廓字與段落眉題是裝飾／導讀，定位優先採真正標題或實質內容。
+      const anchor = heading || items.find(element => !element.matches('.hero-outline, .eyebrow')) || group;
+      sections.push({ group, anchor, start: offset, contentStart, buildEnd, end: buildEnd + reading });
+      items.forEach((element, index) => tasks.push({ element, group, start: contentStart + index * stagger, end: contentStart + index * stagger + CONFIG.duration, agent: index % agents.length, built: false }));
+      offset = buildEnd + reading;
     }
-    totalTime = tasks.at(-1)?.end ?? 0;
+    totalTime = sections.at(-1)?.end ?? 0;
   }
   function updateProgress() {
     const done = state === 'finished' ? layers.length : tasks.filter(task => task.built).length;
@@ -86,16 +105,31 @@
     status.textContent = names[state];
     play.setAttribute('aria-label', state === 'playing' ? '暫停組裝動畫（空白鍵）' : state === 'paused' ? '繼續組裝動畫（空白鍵）' : '播放組裝動畫（空白鍵）');
     play.querySelector('.dock-play-label').textContent = state === 'playing' ? '暫停' : state === 'paused' ? '繼續' : state === 'finished' ? '重播' : '組裝';
-    followButton.setAttribute('aria-pressed', String(follow));
+    updateFollowControl();
   }
-  function followTask(task) {
-    if (!follow || !task) return;
-    const box = task.element.getBoundingClientRect();
-    const groupTop = task.group.getBoundingClientRect().top + scrollY;
-    const top = task.group.dataset.buildGroup === 'header' ? 0 : Math.max(groupTop - 72, box.top + scrollY - innerHeight * .28);
+  function updateFollowControl() {
+    followButton.textContent = follow ? '跟隨開' : '跟隨關';
+    followButton.setAttribute('aria-pressed', String(follow));
+    followButton.setAttribute('aria-label', `自動畫面跟隨：${follow ? '已開啟' : '已關閉'}（A 切換）`);
+    followButton.setAttribute('title', `${follow ? '關閉' : '開啟'}畫面跟隨（A）`);
+  }
+  // 捲動和組裝共用 elapsed 時鐘：暫停不前進、改速不重算起點，也不排入原生 smooth 佇列。
+  function beginFollow(section) {
+    followMotion = null;
+    if (!follow || !section) return;
+    const headerHeight = document.querySelector('.site-header')?.getBoundingClientRect().height || 64;
+    const topInset = clamp(headerHeight + 24, 80, 144);
+    const top = section.group.dataset.buildGroup === 'header' ? 0 : section.anchor.getBoundingClientRect().top + scrollY - topInset;
     const target = clamp(top, 0, Math.max(0, document.documentElement.scrollHeight - innerHeight));
-    const delta = target - scrollY;
-    if (Math.abs(delta) > 1) window.scrollTo({ top: scrollY + delta * .075, behavior: 'instant' });
+    if (Math.abs(target - scrollY) <= 1) return;
+    followMotion = { from: scrollY, to: target, start: elapsed, duration: CONFIG.scrollDuration };
+  }
+  function updateFollow() {
+    if (!follow || !followMotion) return;
+    const p = clamp((elapsed - followMotion.start) / followMotion.duration);
+    const top = followMotion.from + (followMotion.to - followMotion.from) * ease(p);
+    window.scrollTo({ top, behavior: 'instant' });
+    if (p >= 1) followMotion = null;
   }
   function moveAgent(agent, task, now) {
     if (!task) {
@@ -137,10 +171,14 @@
     // 按實際時間前進，低更新率視窗也維持指定速度；回到分頁時由 pause/resume 重設時鐘。
     elapsed += Math.max(0, time - previousTime) * speed;
     previousTime = time;
-    let focus = null;
+    const section = sections.find(item => elapsed >= item.start && elapsed < item.end) || sections.at(-1);
+    if (section !== currentSection) {
+      currentSection = section;
+      beginFollow(section);
+    }
+    updateFollow();
     for (const task of tasks) {
       if (elapsed < task.start) continue;
-      if (elapsed <= task.end) focus = task;
       if (task.built) continue;
       const p = (elapsed - task.start) / CONFIG.duration;
       if (p > .25) task.element.classList.add('is-wiring');
@@ -155,7 +193,6 @@
         task.element.style.removeProperty('opacity');
       }
     }
-    followTask(focus);
     agents.forEach((agent, index) => moveAgent(agent, tasks.find(task => task.agent === index && elapsed >= task.start && elapsed <= task.end), elapsed));
     updateProgress();
     if (elapsed >= totalTime) { finish(); return; }
@@ -170,17 +207,19 @@
     plan();
     elapsed = 0;
     lastPercent = -1;
+    currentSection = null;
+    followMotion = null;
     layers.forEach(layer => { layer.classList.remove('is-built', 'is-wiring'); layer.style.removeProperty('opacity'); layer.inert = true; });
     document.body.classList.add('is-building');
     document.documentElement.classList.add('assembly-playing');
-    window.scrollTo({ top: 0, behavior: 'instant' });
     state = 'playing';
     // 起點按鈕也會進入組裝，焦點移至持續可用的控制列，Space 才會暫停。
     play.focus({ preventScroll: true });
     previousTime = performance.now();
     updateProgress();
     updateControls();
-    raf = requestAnimationFrame(tick);
+    if (document.hidden) pause();
+    else raf = requestAnimationFrame(tick);
   }
   function pause() {
     if (state !== 'playing') return;
@@ -201,6 +240,7 @@
     const focusWasOnSkip = document.activeElement === skip;
     cancelAnimationFrame(raf);
     state = 'finished';
+    followMotion = null;
     elapsed = totalTime;
     document.body.classList.remove('is-building', 'is-playing');
     document.documentElement.classList.remove('assembly-playing');
@@ -212,11 +252,20 @@
     if (focusWasOnSkip) play.focus({ preventScroll: true });
   }
   function setSpeed(value) {
+    if (!CONFIG.speeds.includes(value)) return;
     speed = value;
-    speedButton.textContent = `${value}×`;
-    speedButton.setAttribute('aria-label', `播放速度，目前 ${value} 倍`);
+    const label = speedButton.querySelector('.dock-speed-value') || speedButton;
+    label.textContent = `${value}×`;
+    speedButton.setAttribute('aria-label', `播放速度，目前 ${value} 倍；點擊切換`);
+    speedButton.setAttribute('title', '切換速度（1：0.75×、2：1×、3：1.5×）');
   }
-  function setFollow(value) { follow = value; followButton.setAttribute('aria-pressed', String(follow)); }
+  function setFollow(value) {
+    const changed = follow !== Boolean(value);
+    follow = Boolean(value);
+    if (!follow) followMotion = null;
+    else if (changed && (state === 'playing' || state === 'paused')) beginFollow(currentSection);
+    updateFollowControl();
+  }
 
   // 05｜首次進站。原生 dialog 負責焦點與背景互動，分享錨點直接顯示內容。
   function setUpArrival() {
@@ -277,7 +326,7 @@
   document.querySelector('#motion-replay').addEventListener('click', start);
   skip.addEventListener('click', finish);
   followButton.addEventListener('click', () => setFollow(!follow));
-  speedButton.addEventListener('click', () => { const options = [1, 2, .5]; setSpeed(options[(options.indexOf(speed) + 1) % options.length]); });
+  speedButton.addEventListener('click', () => setSpeed(CONFIG.speeds[(CONFIG.speeds.indexOf(speed) + 1) % CONFIG.speeds.length]));
   document.addEventListener('keydown', event => {
     if (arrival?.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
     if (event.code === 'Space') {
@@ -288,12 +337,13 @@
     } else if (event.key.toLowerCase() === 'r') start();
     else if (event.key.toLowerCase() === 'a') setFollow(!follow);
     else if (event.key === 'Escape' && (state === 'playing' || state === 'paused')) finish();
-    else if (['1', '2', '3'].includes(event.key)) setSpeed({ 1: 1, 2: 2, 3: .5 }[event.key]);
-    else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key) && state === 'playing') setFollow(false);
+    else if (['1', '2', '3'].includes(event.key)) setSpeed(CONFIG.speeds[Number(event.key) - 1]);
+    else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key) && (state === 'playing' || state === 'paused')) setFollow(false);
   });
-  // 使用者自行捲動時關閉跟隨；點導覽則完成組裝，讓目的段落立即可讀。
-  window.addEventListener('wheel', () => { if (state === 'playing') setFollow(false); }, { passive: true });
-  window.addEventListener('touchstart', event => { if (state === 'playing' && !dock.contains(event.target)) setFollow(false); }, { passive: true });
+  // 暫停期間的手動閱讀也會取消剩餘捲動；繼續時不把視窗拉回舊位置。
+  window.addEventListener('wheel', () => { if (state === 'playing' || state === 'paused') setFollow(false); }, { passive: true });
+  window.addEventListener('touchstart', event => { if ((state === 'playing' || state === 'paused') && !dock.contains(event.target)) setFollow(false); }, { passive: true });
+  document.addEventListener('focusin', event => { if ((state === 'playing' || state === 'paused') && !dock.contains(event.target)) setFollow(false); });
   document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', () => { if (state === 'playing' || state === 'paused') finish(); }));
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   media.addEventListener('change', () => {
@@ -302,7 +352,8 @@
     if (media.matches && dock.contains(document.activeElement)) document.querySelector('#main').focus({ preventScroll: true });
   });
   dock.hidden = media.matches;
-  count.textContent = `${layers.length} layers`;
+  count.textContent = `${layers.length} 層`;
+  setSpeed(1);
   updateControls();
   setUpArrival();
 })();

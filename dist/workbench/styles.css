@@ -963,69 +963,19 @@ h2 {
   padding-bottom: 56px;
 }
 
-/* 游標粒子面板｜畫布只佔聯絡區，操作列與文字保持正常文件流。 */
+/* 粒子署名｜用留白與淡網格襯托字形。 */
 .particle-panel {
-  margin-bottom: 56px;
-  border: 1px solid #344554;
-  border-radius: 8px;
-  background: linear-gradient(145deg, #101923, #0b1017 65%);
-}
-
-.particle-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.particle-toolbar .eyebrow {
-  flex: 1 1 150px;
-  font-size: .875rem;
-  line-height: 1.6;
-}
-
-.particle-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.particle-controls[hidden] {
-  display: none;
-}
-
-.particle-controls button {
-  min-width: 44px;
-  min-height: 44px;
-  border: 1px solid #415364;
-  border-radius: 4px;
-  padding: 8px 14px;
-  color: var(--ink);
-  background: #141f2b;
-  font-size: .875rem;
-  line-height: 1.5;
-}
-
-.particle-controls button:hover {
-  border-color: var(--blue);
-  color: var(--blue);
-  background: #172a38;
-}
-
-.particle-controls button:focus-visible {
-  outline-offset: 3px;
+  margin-bottom: clamp(38px, 6vw, 76px);
+  border-block: 1px solid #263746;
 }
 
 .particle-stage {
   position: relative;
-  height: clamp(250px, 25vw, 330px);
+  height: clamp(246px, 25vw, 326px);
   overflow: hidden;
   touch-action: pan-y;
-  background-image: radial-gradient(#7ddfff18 .8px, transparent .8px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(ellipse at center, #12304a66, transparent 72%), radial-gradient(#7ddfff1c .7px, transparent .7px);
+  background-size: 100% 100%, 22px 22px;
 }
 
 .particle-stage canvas {
@@ -1042,10 +992,10 @@ h2 {
   justify-content: center;
   padding: 16px;
   color: var(--blue);
-  font-size: clamp(48px, 10vw, 148px);
+  font-size: clamp(30px, 9vw, 130px);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -.055em;
+  letter-spacing: .035em;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -1054,44 +1004,10 @@ h2 {
   visibility: hidden;
 }
 
-.particle-caption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  border-top: 1px solid var(--line);
-  padding: 15px 24px;
-  color: var(--muted);
-  font-size: .875rem;
-  line-height: 1.7;
-}
-
-#particle-label {
-  color: var(--blue);
-  font-family: var(--mono);
-}
-
 @media (max-width: 760px) {
-  .particle-panel {
-    margin-bottom: 36px;
-  }
-
-  .particle-toolbar {
-    gap: 10px;
-    padding: 14px 16px;
-  }
-
   .particle-stage {
-    height: clamp(180px, 48vw, 230px);
-    background-size: 16px 16px;
-  }
-
-  .particle-caption {
-    flex-direction: column;
-    align-items: start;
-    gap: 4px;
-    padding: 13px 16px;
+    height: clamp(170px, 43vw, 220px);
+    background-size: 100% 100%, 18px 18px;
   }
 }
 
@@ -1103,16 +1019,28 @@ h2 {
   letter-spacing: -.04em;
 }
 
-.contact>h2>span {
-  color: transparent;
-  -webkit-text-stroke: 1px #d9eaf8;
+.contact-highlight {
+  color: var(--blue);
 }
 
-/* 觸控與中小螢幕使用實心中文字，避免系統字型描邊交疊。 */
-@media (max-width: 1100px), (any-pointer: coarse) {
-  .contact>h2>span {
-    color: var(--blue);
-    -webkit-text-stroke: 0;
+.contact-stop {
+  color: var(--yellow);
+}
+
+/* 實心漸層強調語句，讓中文筆畫連貫。 */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .contact-highlight {
+    background-image: linear-gradient(105deg, #b2efff 5%, #7ddfff 53%, #a9efd2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .contact-highlight {
+    background: none;
+    -webkit-text-fill-color: currentColor;
   }
 }
 
@@ -1284,22 +1212,26 @@ body.is-building [data-build].is-built {
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 28px);
-  display: flex;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: minmax(126px, auto) auto;
+  grid-template-areas: "summary controls" "progress controls";
+  gap: 5px 16px;
   align-items: center;
   background: #17212de8;
   border: 1px solid #46566b;
   box-shadow: 0 10px 45px #0007;
-  padding: 9px 10px 9px 19px;
-  border-radius: 40px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 21px;
   backdrop-filter: blur(18px);
   font-size: .75rem;
 }
 
 .dock-summary {
+  grid-area: summary;
   display: flex;
-  gap: 9px;
+  gap: 8px;
   align-items: center;
+  align-self: end;
   white-space: nowrap;
 }
 
@@ -1332,8 +1264,11 @@ body.is-building [data-build].is-built {
 }
 
 .progress-track {
+  grid-area: progress;
   height: 3px;
-  width: 95px;
+  width: 100%;
+  align-self: start;
+  border-radius: 2px;
   background: #344253;
   overflow: hidden;
   flex-shrink: 0;
@@ -1349,22 +1284,24 @@ body.is-building [data-build].is-built {
 }
 
 .dock-controls {
+  grid-area: controls;
   display: flex;
   gap: 5px;
   align-items: center;
 }
 
 .dock-controls button {
-  height: 34px;
-  min-width: 38px;
+  min-height: 44px;
+  min-width: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: .875rem;
   padding: 0 10px;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .dock-controls button:hover {
@@ -1409,6 +1346,14 @@ body.is-playing #motion-play .pause-icon {
 #motion-auto[aria-pressed=true] {
   color: var(--blue);
   box-shadow: inset 0 0 0 1px #5ba9c573;
+}
+
+.dock-speed-label {
+  color: #b2c0d0;
+}
+
+.dock-speed-value {
+  font-variant-numeric: tabular-nums;
 }
 
 #motion-skip {
@@ -1940,55 +1885,50 @@ body.is-building #motion-skip {
   }
 
   .motion-dock {
-    max-width: calc(100% - 22px);
-    width: 390px;
-    gap: 7px;
-    justify-content: space-between;
-    padding: 8px 8px 8px 12px;
-    bottom: max(12px,env(safe-area-inset-bottom));
-    border-radius: 30px;
+    width: min(420px, calc(100% - 24px));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "summary" "controls" "progress";
+    gap: 6px;
+    padding: 8px 9px;
+    bottom: max(10px,env(safe-area-inset-bottom));
+    border-radius: 17px;
   }
 
   .dock-summary {
-    gap: 7px;
+    padding: 0 3px;
     font-size: .75rem;
   }
 
   .layer-count {
-    display: none;
+    margin-left: auto;
   }
 
   .progress-track {
-    position: absolute;
-    bottom: 0;
-    left: 29px;
-    right: 29px;
-    width: auto;
     height: 2px;
   }
 
   .dock-controls {
-    gap: 2px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+    gap: 4px;
   }
 
   .dock-controls button {
-    height: 40px;
-    min-width: 34px;
-    padding: 0 7px;
-    font-size: .875rem;
+    padding: 0 4px;
+    font-size: .8125rem;
   }
 
   #motion-play {
-    min-width: 57px;
+    min-width: 44px;
+  }
+
+  body.is-building #motion-replay {
+    display: none;
   }
 
   .dock-controls button svg {
     width: 14px;
     height: 14px;
-  }
-
-  .dock-play-label {
-    font-size: .875rem;
   }
 
   .cursor-dots i {
@@ -2080,9 +2020,6 @@ body.is-building #motion-skip {
     display: none;
   }
 
-  .motion-dock {
-    padding-left: 13px;
-  }
 }
 
 @media (prefers-reduced-motion:reduce) {

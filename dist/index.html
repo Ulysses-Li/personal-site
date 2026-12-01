@@ -15,18 +15,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="workbench/styles.css?v=2.2.1">
+  <link rel="stylesheet" href="workbench/styles.css?v=2.3.0">
   <link rel="stylesheet" href="workbench/arrival.css?v=2.2.0">
   <script src="data/site.js" defer></script>
-  <script src="data/header.js?v=2.2.1" defer></script>
-  <script src="data/footer.js?v=2.2.1" defer></script>
-  <script src="data/version.js?v=2.2.1" defer></script>
+  <script src="data/header.js?v=2.3.0" defer></script>
+  <script src="data/footer.js?v=2.3.0" defer></script>
+  <script src="data/version.js?v=2.3.0" defer></script>
   <script src="content.js" defer></script>
   <script src="components/shared.js" defer></script>
-  <script src="components/workbench-shell.js?v=2.2.1" defer></script>
+  <script src="components/workbench-shell.js?v=2.3.0" defer></script>
   <script src="workbench/content.js" defer></script>
-  <script src="workbench/motion.js?v=2.2.0" defer></script>
-  <script src="workbench/particles.js?v=2.2.0" defer></script>
+  <script src="workbench/motion.js?v=2.3.0" defer></script>
+  <script src="workbench/particles.js?v=2.3.0" defer></script>
 </head>
 <body class="workbench-site">
   <!-- 進站準備｜由 JavaScript showModal 開啟；無 JavaScript 時保持原生關閉。 -->
@@ -127,17 +127,27 @@
     <section id="stack" class="stack section-shell section-gap" data-build-group="stack" aria-labelledby="stack-title"><div class="section-heading"><p class="eyebrow" data-build>THE THINGS I WORK WITH</p><h2 id="stack-title" data-build>不同技術。<br>同一種<span class="accent">好奇心。</span></h2></div><div class="stack-list"><div data-build><span class="eyebrow">CNC / CAM</span><p>hyperMILL <span>Mastercam</span><br>CNC Milling</p></div><div data-build><span class="eyebrow">WEB DEVELOPMENT</span><p>HTML <span>CSS</span> JavaScript<br><span>Bootstrap</span> Firebase</p></div><div data-build><span class="eyebrow">AI WORKFLOW</span><p>技術翻譯 <span>文件整理</span><br>流程整合 <span>人工核對</span></p></div></div></section>
     <!-- 08｜聯絡與頁尾：沿用主站個人資料，預覽可隨時回原版。 -->
     <section id="contact" class="contact section-shell section-gap" data-build-group="contact" aria-labelledby="contact-title">
-      <div class="particle-panel" role="group" aria-label="互動游標構圖">
-        <div class="particle-toolbar"><span class="eyebrow">IDEAS IN MOTION</span><div class="particle-controls" hidden><button id="particle-toggle" type="button" aria-label="暫停粒子動畫" aria-pressed="false">暫停</button><button id="particle-next" type="button" aria-label="切換粒子文字">換個構圖</button></div></div>
+      <div class="particle-panel" aria-hidden="true">
         <div class="particle-stage"><canvas id="identity-particles" aria-hidden="true"></canvas><span class="particle-fallback">LOUIS LI</span></div>
-        <div class="particle-caption"><span id="particle-label">LOUIS LI</span><span>移動游標或輕點畫面</span></div>
       </div>
-      <p class="eyebrow" data-build>LET'S MAKE SOMETHING USEFUL.</p><h2 id="contact-title" data-build>聊加工，<br>也聊<span>新的可能。</span></h2><div class="contact-bottom" data-build><p>從一個值得解的問題開始。</p><a class="button primary" data-contact="email" href="mailto:louis962911@gmail.com">與我聯絡</a></div>
+      <p class="eyebrow" data-build>LET'S MAKE SOMETHING USEFUL.</p>
+      <h2 id="contact-title" data-build>聊加工，<br>也聊<span class="contact-highlight">新的可能</span><span class="contact-stop">。</span></h2>
+      <div class="contact-bottom" data-build><p>從一個值得解的問題開始。</p><a class="button primary" data-contact="email" href="mailto:louis962911@gmail.com">與我聯絡</a></div>
     </section>
   </main>
   <footer class="site-footer section-shell" data-site-footer data-build-group="footer"><p data-build>© <span data-year>2026</span> LOUIS LI<span class="footer-divider">/</span>KEEP MAKING.</p><div data-build><a data-contact="github" href="https://github.com/Ulysses-Li" target="_blank" rel="noopener noreferrer">GitHub</a><a href="classic.html#home">舊版備份</a><a href="library.html#notes">技術知識庫</a><a href="library.html#resume">個人履歷</a></div></footer>
   <!-- 09｜演出控制：只在 JavaScript 可用時顯示；動畫不阻擋正常閱讀。 -->
-  <aside class="motion-dock" aria-label="組裝動畫控制" hidden><div class="dock-summary"><span class="cursor-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-status" role="status" aria-live="polite">多游標組裝</span><span class="layer-count" id="layer-count" aria-hidden="true"></span></div><div class="progress-track" role="progressbar" aria-label="組裝進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="motion-progress"></span></div><div class="dock-controls"><button type="button" id="motion-play" aria-label="播放組裝動畫（空白鍵）"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg><span class="dock-play-label">組裝</span></button><button type="button" id="motion-auto" aria-pressed="true" title="自動跟隨畫面（A）">跟隨</button><button type="button" id="motion-speed" aria-label="播放速度，目前 1 倍">1×</button><button type="button" id="motion-skip" aria-label="結束動畫，直接瀏覽（Escape）" title="直接瀏覽">完成</button><button type="button" id="motion-replay" aria-label="重新播放組裝動畫（R）" title="重播"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1-1 5M5 4v5h5"/></svg></button></div></aside>
+  <aside class="motion-dock" aria-label="組裝動畫控制" hidden>
+    <div class="dock-summary"><span class="cursor-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-status" role="status" aria-live="polite">多游標組裝</span><span class="layer-count" id="layer-count" aria-hidden="true"></span></div>
+    <div class="progress-track" role="progressbar" aria-label="組裝進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="motion-progress"></span></div>
+    <div class="dock-controls">
+      <button type="button" id="motion-play" aria-label="播放組裝動畫（空白鍵）"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg><span class="dock-play-label">組裝</span></button>
+      <button type="button" id="motion-auto" aria-pressed="true" title="切換自動跟隨（A）">跟隨開</button>
+      <button type="button" id="motion-speed" aria-label="播放速度，目前 1 倍"><span class="dock-speed-label">速度</span><span class="dock-speed-value">1×</span></button>
+      <button type="button" id="motion-skip" aria-label="略過動畫，直接瀏覽（Escape）" title="直接瀏覽">略過</button>
+      <button type="button" id="motion-replay" aria-label="重新播放組裝動畫（R）" title="重播"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1-1 5M5 4v5h5"/></svg></button>
+    </div>
+  </aside>
   <div class="cursor-stage" aria-hidden="true"></div>
   <noscript><p class="noscript-note">目前顯示完整靜態版；開啟 JavaScript 後可播放組裝動畫。</p></noscript>
 </body>

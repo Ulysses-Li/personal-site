@@ -1,6 +1,7 @@
 /*
- * 游標粒子生命週期｜執行真實 particles.js，驗證排程、操作與動態偏好。
- * Canvas 替身只提供可取樣區域及繪圖座標；文字形狀、字型及觸控手感由瀏覽器驗收。
+ * 游標粒子生命週期｜執行真實 particles.js，驗證靜態姓名與短暫互動。
+ * Canvas 替身以量測後的文字矩形提供可取樣像素，僅驗字寬、座標與排程。
+ * 實際字型、字母筆畫和觸控觀感仍由瀏覽器驗收，不以矩形替身宣稱視覺通過。
  */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -12,7 +13,7 @@ function element() {
   const listeners = new Map();
   const classes = new Set();
   return {
-    dataset: {}, attributes: {}, hidden: false, textContent: '',
+    dataset: {}, attributes: {}, textContent: '',
     classList: { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) },
     setAttribute(name, value) { this.attributes[name] = value; },
     addEventListener(name, callback) {
@@ -23,46 +24,69 @@ function element() {
   };
 }
 
-function boot({ reduced = false, compact = false, contextAvailable = true, building = false } = {}) {
+function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, width = compact ? 340 : 800, height = compact ? 190 : 300 } = {}) {
   let now = 0;
   let nextFrame = 0;
-  let seed = 12345;
   const scheduled = new Map();
   const panel = element();
   const stage = element();
-  const controls = element();
-  controls.hidden = true;
-  const toggle = element();
-  const next = element();
-  const label = element();
   const fallback = element();
   fallback.textContent = 'LOUIS LI';
   const body = element();
   if (building) body.classList.add('is-building');
-  const box = { width: 160, height: 100, left: 10, top: 20 };
+  const box = { width, height, left: 10, top: 20 };
   stage.getBoundingClientRect = () => ({ ...box });
   const positions = [];
+  const lettering = [];
+  const queries = [];
+  let draws = 0;
   let transform;
   const context = {
     setTransform(...values) { transform = values; },
-    clearRect() { positions.length = 0; },
+    clearRect() { positions.length = 0; draws++; },
     fill() { positions.push([transform[4], transform[5]]); },
     stroke() {}
   };
   const canvas = { width: 0, height: 0, getContext: () => contextAvailable ? context : null, getBoundingClientRect: () => ({ ...box }) };
-  const selectors = { '.particle-stage': stage, '.particle-controls': controls, '#particle-toggle': toggle, '#particle-next': next, '#particle-label': label, '.particle-fallback': fallback };
-  panel.querySelector = selector => selectors[selector];
+  panel.querySelector = selector => {
+    queries.push(selector);
+    return { '.particle-stage': stage, '.particle-fallback': fallback }[selector] ?? null;
+  };
   const document = element();
   document.body = body;
   document.hidden = false;
-  document.querySelector = selector => ({ '.particle-panel': panel, '#identity-particles': canvas })[selector];
-  document.createElement = () => ({
-    getContext: () => ({
-      measureText: text => ({ width: text.length * 10, actualBoundingBoxAscent: 30, actualBoundingBoxDescent: 0 }),
-      fillText() {},
-      getImageData: (_x, _y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4).fill(255) })
-    })
-  });
+  document.querySelector = selector => ({ '.particle-panel': panel, '#identity-particles': canvas })[selector] ?? null;
+  document.createElement = name => {
+    assert.equal(name, 'canvas');
+    const sample = { width: 0, height: 0 };
+    let rendered = null;
+    const ink = {
+      font: '',
+      measureText(text) {
+        const size = Number(this.font.match(/([\d.]+)px/)?.[1] ?? 10);
+        const measured = [...text].reduce((sum, char) => sum + size * (char === '\u200a' ? 0.07 : char === ' ' ? 0.28 : 0.56), 0);
+        return { width: measured, actualBoundingBoxAscent: size * 0.76, actualBoundingBoxDescent: size * 0.04 };
+      },
+      fillText(text, x, y) {
+        const metrics = this.measureText(text);
+        rendered = { text, x, y, width: metrics.width, ascent: metrics.actualBoundingBoxAscent, descent: metrics.actualBoundingBoxDescent };
+        lettering.push({ ...rendered, stageWidth: sample.width, stageHeight: sample.height });
+      },
+      getImageData(_x, _y, w, h) {
+        const pixels = new Uint8ClampedArray(w * h * 4);
+        if (sampleAvailable && rendered) {
+          const left = Math.max(0, Math.ceil(rendered.x - rendered.width / 2));
+          const right = Math.min(w - 1, Math.floor(rendered.x + rendered.width / 2));
+          const top = Math.max(0, Math.ceil(rendered.y - rendered.ascent));
+          const bottom = Math.min(h - 1, Math.floor(rendered.y + rendered.descent));
+          for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) pixels[(y * w + x) * 4 + 3] = 255;
+        }
+        return { data: pixels };
+      }
+    };
+    sample.getContext = () => ink;
+    return sample;
+  };
   const motion = element();
   motion.matches = reduced;
   const media = element();
@@ -74,10 +98,8 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
       observe() {}
     };
   }
-  const random = Object.create(Math);
-  random.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
   const sandbox = {
-    document, Math: random, Uint8ClampedArray,
+    document, Uint8ClampedArray,
     performance: { now: () => now },
     Path2D: class {},
     MutationObserver: observer('mutation'),
@@ -91,9 +113,12 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   };
   sandbox.window = sandbox;
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: 'workbench/particles.js' });
+  const snapshot = () => positions.map(point => point.map(value => value / (canvas.width / box.width || 1)));
   return {
-    panel, canvas, controls, toggle, next, label, fallback, positions,
+    panel, canvas, fallback, lettering, queries, box,
     pending: () => scheduled.size,
+    draws: () => draws,
+    snapshot,
     visible(value) { observers.intersection([{ isIntersecting: value }]); },
     background(value) { document.hidden = value; document.emit('visibilitychange'); },
     reduced(value) { motion.matches = value; motion.emit('change'); },
@@ -101,8 +126,11 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
       body.classList[value ? 'add' : 'remove']('is-building');
       observers.mutation();
     },
-    resize(width = box.width, height = box.height) { box.width = width; box.height = height; observers.resize(); },
-    pointer(name, type) { stage.emit(name, { clientX: 80, clientY: 60, pointerType: type }); },
+    resize(w = box.width, h = box.height) { box.width = w; box.height = h; observers.resize(); },
+    pointer(name, type = 'mouse', point = snapshot()[Math.floor(positions.length / 2)]) {
+      const [x, y] = point ?? [box.width / 2, box.height / 2];
+      stage.emit(name, { clientX: box.left + x, clientY: box.top + y, pointerType: type });
+    },
     step(milliseconds = 16) {
       now += milliseconds;
       const callbacks = [...scheduled.values()];
@@ -112,6 +140,13 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   };
 }
 
+function settle(app) {
+  for (let time = 0; app.pending() && time < 2000; time += 16) app.step();
+  assert.equal(app.pending(), 0, '短暫互動必須在兩秒內安定，不可持續 RAF');
+}
+function differs(first, second) {
+  return first.some((point, index) => Math.hypot(point[0] - second[index][0], point[1] - second[index][1]) > 0.01);
+}
 let passed = 0;
 function check(name, run) {
   run();
@@ -119,101 +154,164 @@ function check(name, run) {
   console.log(`通過｜${name}`);
 }
 
-check('離屏不排程，重複進屏通知及逐幀運行皆只有一個 RAF', () => {
+check('沒有 toolbar 也能顯示固定姓名；進屏、重複通知與久置均無 RAF', () => {
   const app = boot();
+  assert.ok(app.panel.classList.contains('is-ready'));
+  assert.equal(app.fallback.textContent, 'LOUIS LI');
+  assert.equal(app.panel.dataset.shape, 'name');
+  assert.ok(app.snapshot().length > 0 && app.snapshot().length <= 480);
+  assert.ok(!app.queries.some(query => /controls|toggle|next|label/.test(query)));
   assert.equal(app.pending(), 0);
   app.visible(true);
   app.visible(true);
+  const original = app.snapshot();
+  const draws = app.draws();
+  app.step(12000);
+  assert.equal(app.pending(), 0);
+  assert.equal(app.draws(), draws);
+  assert.deepEqual(app.snapshot(), original);
+  assert.equal(app.lettering.length, 1, '久置不可自動換構圖');
+  const word = app.lettering[0];
+  assert.equal(word.text.replaceAll('\u200a', ''), 'LOUIS LI');
+  assert.ok(word.text.includes('L\u200aO\u200aU\u200aI\u200aS'));
+  assert.ok(word.text.includes('S L\u200aI'), '原有單字空白保持，不替換為細字距');
+  assert.ok(word.width <= word.stageWidth * 0.76);
+});
+
+check('滑過才短暫散開；同時僅一 RAF，安定後完全歸位並停止', () => {
+  const app = boot();
+  app.visible(true);
+  const original = app.snapshot();
+  app.pointer('pointermove');
+  app.pointer('pointermove');
+  app.visible(true);
   assert.equal(app.pending(), 1);
+  app.step(32);
+  assert.ok(differs(app.snapshot(), original));
+  assert.equal(app.pending(), 1);
+  settle(app);
+  assert.deepEqual(app.snapshot(), original);
+  assert.equal(app.panel.dataset.state, 'idle');
+  const draws = app.draws();
+  app.step(7000);
+  assert.equal(app.draws(), draws);
+  app.pointer('pointermove');
+  assert.equal(app.pending(), 1, '安定後仍可再次回應真正的互動');
+  settle(app);
+});
+
+check('離屏／背景立即停止並歸位；回前景或再次進屏不自動續播', () => {
+  const app = boot();
+  app.visible(true);
+  const original = app.snapshot();
+  app.pointer('pointermove');
   app.step();
-  assert.equal(app.pending(), 1);
   app.visible(false);
   assert.equal(app.pending(), 0);
-});
-
-check('背景停止，回到前景依可見狀態恢復', () => {
-  const app = boot();
+  assert.deepEqual(app.snapshot(), original);
+  app.pointer('pointerdown');
+  assert.equal(app.pending(), 0);
   app.visible(true);
+  assert.equal(app.pending(), 0);
+  app.pointer('pointermove');
+  app.step();
   app.background(true);
   assert.equal(app.pending(), 0);
-  app.background(false);
-  assert.equal(app.pending(), 1);
-  app.visible(false);
-  app.background(true);
+  assert.deepEqual(app.snapshot(), original);
+  app.pointer('pointerdown');
   app.background(false);
   assert.equal(app.pending(), 0);
-});
-
-check('暫停取消排程，切換構圖可繪製而不恢復播放', () => {
-  const app = boot();
-  app.visible(true);
-  app.toggle.emit('click');
-  assert.equal(app.pending(), 0);
-  const name = app.label.textContent;
-  app.next.emit('click');
-  assert.notEqual(app.label.textContent, name);
-  assert.equal(app.pending(), 0);
-  assert.ok(app.positions.length > 0);
-  app.toggle.emit('click');
+  app.pointer('pointerdown');
   assert.equal(app.pending(), 1);
 });
 
-check('減少動態預設靜態，可手動播放並回應偏好變更', () => {
+check('減少動態初始及偏好變更皆無 RAF；解除偏好後也只等真正互動', () => {
   const app = boot({ reduced: true });
   app.visible(true);
-  assert.equal(app.pending(), 0);
-  assert.ok(app.positions.length > 0);
-  app.toggle.emit('click');
-  assert.equal(app.pending(), 1);
-  app.reduced(true);
+  assert.ok(app.snapshot().length > 0);
+  app.pointer('pointerdown');
   assert.equal(app.pending(), 0);
   app.reduced(false);
+  assert.equal(app.pending(), 0);
+  app.pointer('pointerdown');
   assert.equal(app.pending(), 1);
+  app.step();
+  app.reduced(true);
+  assert.equal(app.pending(), 0);
+  app.pointer('pointermove');
+  assert.equal(app.pending(), 0);
+  app.reduced(false);
+  assert.equal(app.pending(), 0);
 });
 
-check('整頁組裝期間停止，結束後只恢復原本的播放意圖', () => {
+check('整頁組裝期間禁止互動；結束或再次組裝不會自動恢復粒子動畫', () => {
   const app = boot({ building: true });
   app.visible(true);
+  app.pointer('pointerdown');
   assert.equal(app.pending(), 0);
   app.building(false);
+  assert.equal(app.pending(), 0);
+  app.pointer('pointermove');
+  app.step();
   assert.equal(app.pending(), 1);
-  app.toggle.emit('click');
   app.building(true);
+  assert.equal(app.pending(), 0);
+  app.building(false);
   app.building(false);
   assert.equal(app.pending(), 0);
 });
 
-check('手機輕點後的 pointerleave 不會立即清除排斥作用', () => {
-  const baseline = boot({ compact: true });
-  const tapped = boot({ compact: true });
-  for (const app of [baseline, tapped]) { app.visible(true); app.step(); }
-  tapped.pointer('pointerdown', 'touch');
-  tapped.pointer('pointerleave', 'touch');
-  baseline.step();
-  tapped.step();
-  assert.equal(tapped.positions.length, baseline.positions.length);
-  assert.ok(tapped.positions.some((position, index) => Math.hypot(position[0] - baseline.positions[index][0], position[1] - baseline.positions[index][1]) > 0.01));
-  assert.ok(tapped.positions.every(position => position.every(Number.isFinite)));
+check('手機只在輕點短暫散開；touch leave 可歸位，觸控捲動不啟動', () => {
+  const app = boot({ compact: true });
+  app.visible(true);
+  const original = app.snapshot();
+  assert.ok(original.length > 0 && original.length <= 200);
+  app.pointer('pointermove', 'touch');
+  assert.equal(app.pending(), 0);
+  app.pointer('pointerdown', 'touch');
+  app.pointer('pointerleave', 'touch');
+  app.step();
+  assert.ok(differs(app.snapshot(), original));
+  assert.ok(app.snapshot().every(point => point.every(Number.isFinite)));
+  settle(app);
+  assert.deepEqual(app.snapshot(), original);
+  app.pointer('pointerdown', 'touch');
+  app.step();
+  app.pointer('pointercancel', 'touch');
+  settle(app);
 });
 
-check('尺寸通知不累積排程，改尺寸後解析度仍限制為兩倍', () => {
+check('尺寸變更歸位靜止、DPR 上限兩倍；手機／平板／桌面文字不超寬', () => {
   const app = boot();
   app.visible(true);
-  app.resize();
-  app.resize(180, 120);
-  app.resize(180, 120);
+  app.pointer('pointermove');
+  app.step();
+  app.resize(900, 300);
+  app.resize(900, 300);
+  assert.equal(app.pending(), 0);
+  assert.equal(app.canvas.width, 1800);
+  assert.equal(app.canvas.height, 600);
+  app.pointer('pointermove');
   assert.equal(app.pending(), 1);
-  assert.equal(app.canvas.width, 360);
-  assert.equal(app.canvas.height, 240);
+  app.resize(0, 0);
+  assert.equal(app.pending(), 0);
+  app.resize(700, 220);
+  assert.equal(app.pending(), 0);
+  for (const model of [app, boot({ compact: true, width: 300, height: 170 }), boot({ width: 700, height: 300 })]) {
+    assert.ok(model.snapshot().length > 0);
+    assert.ok(model.snapshot().every(point => point.every(Number.isFinite)));
+    for (const text of model.lettering) assert.ok(text.width <= text.stageWidth * 0.76 + 0.001);
+  }
 });
 
-check('Canvas 不可用時保留文字後備及隱藏控制', () => {
-  const app = boot({ contextAvailable: false });
-  assert.equal(app.pending(), 0);
-  assert.equal(app.controls.hidden, true);
-  assert.equal(app.panel.classList.contains('is-ready'), false);
-  assert.equal(app.fallback.textContent, 'LOUIS LI');
+check('Canvas 不可用或沒有可取樣像素時，保留文字後備且不排程', () => {
+  for (const options of [{ contextAvailable: false }, { sampleAvailable: false }]) {
+    const app = boot(options);
+    assert.equal(app.pending(), 0);
+    assert.equal(app.panel.classList.contains('is-ready'), false);
+    assert.equal(app.fallback.textContent, 'LOUIS LI');
+  }
 });
 
 console.log(`\n游標粒子生命週期：${passed}/8 組通過。`);
-console.log('範圍：真實腳本排程與事件。Canvas 替身不驗證文字外觀、字型或實機觸控手感。');
+console.log('範圍：真實腳本的靜態／短互動、排程、字寬設定與生命週期；不驗實際字型外觀或實機觸控手感。');
