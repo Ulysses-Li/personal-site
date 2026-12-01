@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.4.0',
+  version: '2.5.0',
   updatedAt: '2026-12-01',
-  summary: '首頁組裝加入 Type 色票試色，聯絡區粒子署名加寬字距並補上實心字形。'
+  summary: '放慢 Type 試色並保留品牌青藍，聯絡區由游標 Agent 逐步畫出粒子署名。'
 };

@@ -1154,14 +1154,19 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   padding-bottom: 56px;
 }
 
-/* 粒子署名｜用留白與淡網格襯托字形。 */
+/* 粒子署名｜完成後保留留白；製作中才顯示靜態工程準線。 */
 .particle-panel {
   margin-bottom: clamp(38px, 6vw, 76px);
   border-block: 1px solid #263746;
 }
 
+.particle-panel[hidden] {
+  display: none !important;
+}
+
 .particle-stage {
   position: relative;
+  isolation: isolate;
   height: clamp(246px, 25vw, 326px);
   overflow: hidden;
   touch-action: pan-y;
@@ -1169,7 +1174,41 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   background-size: 100% 100%, 22px 22px;
 }
 
+/* 準線與四角都採絕對定位，不改變畫布尺寸，也不新增持續動畫。 */
+.particle-panel[data-signature] .particle-stage::before,
+.particle-panel[data-signature] .particle-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.particle-panel[data-signature] .particle-stage::before {
+  inset: 16px 24px;
+  background-image: repeating-linear-gradient(to bottom, #7ddfff24 0 2px, transparent 2px 10px), repeating-linear-gradient(to right, #7ddfff24 0 2px, transparent 2px 10px);
+  background-position: center;
+  background-size: 1px 100%, 100% 1px;
+  background-repeat: no-repeat;
+}
+
+.particle-panel[data-signature] .particle-stage::after {
+  --signature-guide: #7ddfff40;
+  inset: clamp(24px, 4vw, 46px) clamp(22px, 5vw, 72px);
+  background-image: linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide)), linear-gradient(var(--signature-guide), var(--signature-guide));
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+  background-size: 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px;
+  background-repeat: no-repeat;
+}
+
+body.is-building [data-signature].is-built:not(.is-signature-revealed) .particle-stage::before,
+body.is-building [data-signature].is-built:not(.is-signature-revealed) .particle-stage::after {
+  opacity: 1;
+}
+
 .particle-stage canvas {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
@@ -1178,7 +1217,9 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 .particle-fallback {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
+  visibility: hidden;
   align-items: center;
   justify-content: center;
   padding: 16px;
@@ -1191,8 +1232,9 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   pointer-events: none;
 }
 
-.particle-panel.is-ready .particle-fallback {
-  visibility: hidden;
+/* 無 Canvas 時也必須等正式揭示；有 Canvas 則一直由粒子呈現姓名。 */
+.particle-panel.is-signature-revealed:not(.is-ready) .particle-fallback {
+  visibility: visible;
 }
 
 @media (max-width: 760px) {

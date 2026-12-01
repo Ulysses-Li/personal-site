@@ -24,7 +24,7 @@ function element() {
   };
 }
 
-function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
+function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, revealed = true, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
   let now = 0;
   let nextFrame = 0;
   const scheduled = new Map();
@@ -43,10 +43,19 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   const queries = [];
   let draws = 0;
   let transform;
+  let clipRight = null;
+  let nextClipRight = null;
   const context = {
     setTransform(...values) { transform = values; },
     clearRect() { positions.length = 0; underlay.length = 0; draws++; },
-    fillText(text, x, y) { underlay.push({ text, x, y, font: this.font, color: this.fillStyle }); },
+    save() { assert.equal(clipRight, null); },
+    restore() { clipRight = null; },
+    beginPath() { nextClipRight = null; },
+    rect(x, _y, width) { nextClipRight = x + width; },
+    clip() { clipRight = nextClipRight; },
+    fillText(text, x, y) {
+      if (clipRight === null || x < clipRight) underlay.push({ text, x, y, font: this.font, color: this.fillStyle });
+    },
     fill() { positions.push([transform[4], transform[5]]); },
     stroke() {}
   };
@@ -121,11 +130,13 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   };
   sandbox.window = sandbox;
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: 'workbench/particles.js' });
+  const build = detail => panel.emit('signature:build', { detail });
+  if (revealed) build(1);
   const snapshot = () => positions.map(point => point.map(value => value / (canvas.width / box.width || 1)));
   return {
     panel, canvas, fallback, lettering, queries, box, underlay, layouts,
     layout: () => layouts.at(-1) ?? [],
-    pending: () => scheduled.size,
+    build, pending: () => scheduled.size,
     draws: () => draws,
     snapshot,
     visible(value) { observers.intersection([{ isIntersecting: value }]); },
@@ -168,7 +179,7 @@ check('沒有 toolbar 也能顯示固定姓名；進屏、重複通知與久置�
   assert.ok(app.panel.classList.contains('is-ready'));
   assert.equal(app.fallback.textContent, 'LOUIS LI');
   assert.equal(app.panel.dataset.shape, 'name');
-  assert.ok(app.snapshot().length > 0 && app.snapshot().length <= 480);
+  assert.ok(app.snapshot().length > 0 && app.snapshot().length <= 440);
   assert.ok(!app.queries.some(query => /controls|toggle|next|label/.test(query)));
   assert.equal(app.pending(), 0);
   app.visible(true);
@@ -188,7 +199,7 @@ check('沒有 toolbar 也能顯示固定姓名；進屏、重複通知與久置�
   assert.ok(Math.abs(runs[5].x - runs[4].x - runs[4].width - size * 0.55) < 0.001);
   assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= app.box.width * 0.76);
   assert.deepEqual(app.underlay.map(({ text, x, y, font }) => ({ text, x, y, font })), runs.map(({ text, x, y, font }) => ({ text, x, y, font })));
-  assert.ok(app.underlay.every(run => run.color === '#49778b'), '粒子下方必須有低亮度實心姓名');
+  assert.ok(app.underlay.every(run => run.color === '#578a9e'), '粒子下方必須有可讀的實心姓名');
 });
 
 check('滑過才短暫散開；同時僅一 RAF，安定後完全歸位並停止', () => {
@@ -333,5 +344,30 @@ check('Canvas 不可用或沒有可取樣像素時，保留文字後備且不排
   }
 });
 
-console.log(`\n游標粒子生命週期：${passed}/8 組通過。`);
-console.log('範圍：真實腳本的靜態／短互動、排程、字寬設定與生命週期；不驗實際字型外觀或實機觸控手感。');
+check('署名由同一條時間軸寫入；製作中不能互動，重播會清空畫面', () => {
+  const app = boot({ compact: true, revealed: false, width: 0, height: 0 });
+  app.visible(true);
+  assert.equal(app.snapshot().length, 0);
+  app.build(0.4);
+  app.resize(300, 170);
+  const partial = app.snapshot().length;
+  const partialGlyphs = app.underlay.length;
+  assert.ok(partial > 0 && partial < 160);
+  assert.ok(partialGlyphs > 0 && partialGlyphs < 7);
+  app.pointer('pointerdown', 'touch');
+  assert.equal(app.pending(), 0);
+  app.resize(390, 220);
+  assert.equal(app.underlay.length, partialGlyphs);
+  app.build(1);
+  assert.ok(app.snapshot().length > partial && app.snapshot().length <= 160);
+  assert.equal(app.underlay.length, 7);
+  app.pointer('pointerdown', 'touch');
+  assert.equal(app.pending(), 1);
+  app.build(0);
+  assert.equal(app.pending(), 0);
+  assert.equal(app.snapshot().length, 0);
+  assert.equal(app.underlay.length, 0);
+});
+
+console.log(`\n游標粒子生命週期：${passed}/9 組通過。`);
+console.log('範圍：真實腳本的組裝繪製、靜態／短互動、排程、字寬設定與生命週期。實際字型外觀與觸控於瀏覽器驗收。');

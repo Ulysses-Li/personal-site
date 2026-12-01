@@ -122,14 +122,17 @@ await check('HTML 圖片與圖示均可讀，站內錨點及唯一 ID 完整', a
   }
 });
 
-await check('靜態 fallback 保持 41 個可見圖層與八個語意組裝群組', () => {
+await check('保留八個語意段落，署名圖層在組裝前隱藏', () => {
   const document = parse(html);
   const layers = document.querySelectorAll('[data-build]');
   const groups = document.querySelectorAll('[data-build-group]');
-  assert.equal(layers.length, 41);
+  const signature = document.querySelector('[data-signature]');
+  assert.equal(layers.length, 42);
+  assert.equal(signature.closest('[data-build-group]').dataset.buildGroup, 'contact');
+  assert.notEqual(signature.getAttribute('hidden'), null);
   assert.deepEqual(groups.map(group => group.dataset.buildGroup), ['header', 'hero', 'about', 'work', 'tools', 'stack', 'contact', 'footer']);
   assert.ok(layers.every(layer => layer.closest('[data-build-group]')));
-  assert.ok(layers.every(layer => layer.getAttribute('hidden') === null && !/opacity\s*:\s*0/.test(layer.getAttribute('style') ?? '')));
+  assert.ok(layers.filter(layer => layer !== signature).every(layer => layer.getAttribute('hidden') === null && !/opacity\s*:\s*0/.test(layer.getAttribute('style') ?? '')));
   assert.ok(!hasClass(document.body, 'is-building') && !hasClass(document.body, 'is-playing'));
   const header = document.querySelector('[data-site-header]');
   const footer = document.querySelector('[data-site-footer]');
@@ -186,13 +189,13 @@ await check('品牌資料與 root favicon／Apple／Manifest 使用相同正式�
 });
 
 // 04｜執行正式 shell 與內容程式，不另寫一套品牌或路由邏輯。
-await check('真實 shell API 與 metadata，重新掛載仍為 41 層及同層外框', () => {
+await check('真實 shell API 與 metadata，重新掛載仍為 42 層及同層外框', () => {
   const { context, document } = boot();
   for (const key of ['mount', 'renderHeader', 'renderFooter', 'resolveLegacyHash']) assert.equal(typeof context.WorkbenchShell?.[key], 'function', key);
   assert.equal(document.documentElement.dataset.siteVersion, context.SITE_VERSION.version);
   assert.equal(document.documentElement.dataset.siteSchemaVersion ?? document.documentElement.dataset.schemaVersion, String(context.SITE_SETTINGS.schemaVersion));
   context.WorkbenchShell.mount();
-  assert.equal(document.querySelectorAll('[data-build]').length, 41);
+  assert.equal(document.querySelectorAll('[data-build]').length, 42);
   assert.equal(document.querySelectorAll('[data-site-header]').length, 1);
   assert.equal(document.querySelectorAll('[data-site-footer]').length, 1);
   assert.equal(document.querySelector('[data-site-header]').parentElement, document.body);
@@ -285,7 +288,7 @@ await check('真實外框初始化將舊深鏈導向同站 library 並保留 has
 await check('正式版／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.4.0');
+  assert.equal(version.version, '2.5.0');
   assert.equal(version.updatedAt, '2026-12-01');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');

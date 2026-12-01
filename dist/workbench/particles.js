@@ -1,7 +1,7 @@
 /*
  * 個人游標粒子｜Canvas 2D，固定姓名取樣與短暫互動。
  * 01 品牌與畫布  02 姓名座標  03 靜態繪圖與短動畫  04 操作與生命週期。
- * 預設即為可讀構圖；只在滑過／輕點時散開歸位，安定後不排程 RAF。
+ * 依組裝時間軸寫入姓名；完成後只在滑過／輕點時散開歸位。
  */
 (() => {
   'use strict';
@@ -12,11 +12,12 @@
   if (!panel || !canvas) return;
   const stage = panel.querySelector('.particle-stage');
   const fallback = panel.querySelector('.particle-fallback');
+  const name = (window.SITE_SETTINGS?.profile?.name || 'Louis Li').trim().replace(/\s+/gu, ' ').toUpperCase() || 'LOUIS LI';
+  if (fallback) fallback.textContent = name;
   const context = canvas.getContext('2d');
-  if (!stage || !context) return;
+  if (!stage || !context || typeof Path2D !== 'function') return;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compact = window.matchMedia('(max-width:760px)');
-  const name = (window.SITE_SETTINGS?.profile?.name || 'Louis Li').trim().replace(/\s+/gu, ' ').toUpperCase() || 'LOUIS LI';
   const COLORS = ['#7ddfff', '#d3f690', '#cab0ff', '#ffbc8b', '#8ce2c5', '#eaa4d3'];
   const cursor = new Path2D('M-3-5V6L0 3L2 8L4 7L2 2H6Z');
   const pointer = { x: 0, y: 0, until: 0 };
@@ -24,12 +25,12 @@
   let height = 0;
   let particles = [];
   let nameLayout = null;
+  let buildProgress = 0;
   let frame = 0;
   let previousTime = 0;
   let motionUntil = 0;
   let visible = false;
   let assemblyBusy = document.body.classList.contains('is-building');
-  if (fallback) fallback.textContent = name;
   panel.dataset.shape = 'name';
 
   // 02｜以實際字寬排版：拉丁字距 0.1em、單字間隔 0.55em，總寬不超過舞台 74%。
@@ -67,7 +68,7 @@
     layout = measure(size);
     const left = (width - layout.width) / 2;
     const baseline = (height + layout.ascent - layout.descent) / 2;
-    return { font: font(size), runs: layout.runs.map(run => ({ text: run.text, x: left + run.x, y: baseline })) };
+    return { left, width: layout.width, font: font(size), runs: layout.runs.map(run => ({ text: run.text, x: left + run.x, y: baseline })) };
   }
   function paintName(ink, color) {
     if (!nameLayout) return;
@@ -118,7 +119,7 @@
     height = nextHeight;
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
-    const budget = compact.matches ? 200 : 480;
+    const budget = compact.matches ? 160 : 440;
     const points = sampleName(budget);
     particles = points.map((point, index) => ({
       x: point.x, y: point.y,
@@ -132,26 +133,46 @@
     updateState();
   }
 
-  // 03｜穩定時只畫一次。沒有正弦漂移或換字計時器，短動畫也有最長期限。
+  // 03｜組裝時計算寫入邊界。完成後只在互動期間畫新一幀，安定即停止排程。
   function draw() {
     if (!width || !height) return;
     const density = canvas.width / width;
     context.setTransform(density, 0, 0, density, 0, 0);
     context.clearRect(0, 0, width, height);
+    if (buildProgress === 0 || !particles.length) return;
+
+    const assembling = buildProgress < 1;
+    const front = nameLayout.left + nameLayout.width * buildProgress;
+    const lead = Math.min(width * 0.08, 46);
+    if (assembling) {
+      context.save();
+      context.beginPath();
+      context.rect(0, 0, front, height);
+      context.clip();
+    }
     // 低亮度的實心底字保持可讀，即使粒子暫時被推開也不會失去姓名輪廓。
-    if (particles.length) paintName(context, '#49778b');
+    paintName(context, '#578a9e');
+    if (assembling) context.restore();
+
     context.lineWidth = 0.65;
     context.strokeStyle = '#f1f5fac0';
     const size = compact.matches ? 0.38 : 0.5;
     for (const particle of particles) {
-      context.setTransform(density * size, 0, 0, density * size, particle.x * density, particle.y * density);
+      // 只顯示已就位與最前方一小列粒子，避免整個姓名提早浮現。
+      const travel = assembling ? Math.max(0, (particle.targetX - front) / lead) : 0;
+      if (travel >= 1) continue;
+      context.globalAlpha = 1 - travel;
+      const x = particle.x + travel * lead * 0.4;
+      const y = particle.y + travel * (particle.targetY - height / 2) * 0.35;
+      context.setTransform(density * size, 0, 0, density * size, x * density, y * density);
       context.fillStyle = particle.color;
       context.fill(cursor);
       context.stroke(cursor);
     }
+    context.globalAlpha = 1;
   }
   function available() {
-    return visible && !document.hidden && !assemblyBusy && !reducedMotion.matches && particles.length > 0;
+    return buildProgress === 1 && visible && !document.hidden && !assemblyBusy && !reducedMotion.matches && particles.length > 0;
   }
   function updateState() {
     panel.dataset.state = reducedMotion.matches ? 'reduced' : assemblyBusy ? 'assembly' : document.hidden ? 'background' : !visible ? 'offscreen' : frame ? 'interacting' : 'idle';
@@ -228,6 +249,14 @@
     if (event.pointerType !== 'touch') pointer.until = 0;
   });
   stage.addEventListener('pointercancel', () => { pointer.until = 0; });
+  panel.addEventListener('signature:build', ({ detail }) => {
+    if (!Number.isFinite(detail)) return;
+    const next = Math.max(0, Math.min(1, detail));
+    if (next === buildProgress) return;
+    buildProgress = next;
+    if (next === 0) stopMotion();
+    else draw();
+  });
   reducedMotion.addEventListener('change', stopMotion);
   document.addEventListener('visibilitychange', stopMotion);
   new MutationObserver(() => {

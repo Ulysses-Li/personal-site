@@ -8,6 +8,7 @@
   // 01｜可調設定：先轉場、再組裝、最後停留閱讀；所有時間使用毫秒。
   const CONFIG = {
     duration: 1100,
+    signatureDuration: 2500,
     sectionPreparation: 760,
     scrollDuration: 650,
     readingMinimum: 1100,
@@ -39,10 +40,11 @@
   const count = document.querySelector('#layer-count');
   const arrival = document.querySelector('#arrival-dialog');
   const hero = document.querySelector('#home');
+  const signature = document.querySelector('[data-signature]');
   const swatches = document.querySelector('#type-swatches');
   const typeColors = [...(swatches?.querySelectorAll('[data-tone]') ?? [])];
   // 每顆色票留有可辨識的停留時間，與組裝、暫停及倍速共用時鐘。
-  const typeTiming = { move: 200, step: 500, settle: 220 };
+  const typeTiming = { move: 250, step: 1150, settle: 520 };
   let agents = [], tasks = [], sections = [], totalTime = 0, elapsed = 0, previousTime = 0;
   let state = 'ready', speed = 1, follow = true, raf = 0, lastPercent = -1;
   let currentSection = null, followMotion = null, typeReview = null;
@@ -85,15 +87,23 @@
       const preparation = isHeader ? 160 : CONFIG.sectionPreparation;
       const reading = isHeader ? 450 : Math.min(CONFIG.readingMaximum, CONFIG.readingMinimum + items.length * 40) + (compact.matches ? CONFIG.compactReadingExtra : 0);
       const contentStart = offset + preparation;
-      const buildEnd = contentStart + (items.length - 1) * stagger + CONFIG.duration;
+      const makesSignature = !!signature && items.includes(signature);
+      const regularItems = makesSignature ? items.filter(item => item !== signature) : items;
+      // 署名獨佔 Type 游標一段時間，避免手機上同一角色同時點兩個圖層。
+      const regularStart = contentStart + (makesSignature ? CONFIG.signatureDuration : 0);
+      const buildEnd = regularStart + (regularItems.length ? (regularItems.length - 1) * stagger + CONFIG.duration : 0);
       const headingId = group.getAttribute('aria-labelledby');
       const heading = headingId ? document.getElementById(headingId) : null;
       // 首頁的輪廓字與段落眉題是裝飾／導讀，定位優先採真正標題或實質內容。
-      const anchor = heading || items.find(element => !element.matches('.hero-outline, .eyebrow')) || group;
+      const anchor = makesSignature ? signature : heading || items.find(element => !element.matches('.hero-outline, .eyebrow')) || group;
       const typeDuration = group === hero && typographer && typeColors.length ? typeColors.length * typeTiming.step + typeTiming.settle : 0;
       if (typeDuration) typeReview = { start: buildEnd, end: buildEnd + typeDuration, agent: typographer, from: null, picked: -1 };
       sections.push({ group, anchor, start: offset, contentStart, buildEnd, end: buildEnd + typeDuration + reading });
-      items.forEach((element, index) => tasks.push({ element, group, start: contentStart + index * stagger, end: contentStart + index * stagger + CONFIG.duration, agent: index % agents.length, built: false }));
+      if (makesSignature) tasks.push({ element: signature, group, start: contentStart, end: regularStart, duration: CONFIG.signatureDuration, agent: agents.indexOf(typographer), built: false });
+      regularItems.forEach((element, index) => {
+        const start = regularStart + index * stagger;
+        tasks.push({ element, group, start, end: start + CONFIG.duration, duration: CONFIG.duration, agent: index % agents.length, built: false });
+      });
       offset = buildEnd + typeDuration + reading;
     }
     totalTime = sections.at(-1)?.end ?? 0;
@@ -151,11 +161,18 @@
       agent.job = task;
       agent.from = { x: agent.x, y: agent.y };
     }
-    const p = clamp((now - task.start) / CONFIG.duration);
+    const p = clamp((now - task.start) / task.duration);
     const box = task.element.getBoundingClientRect();
     const end = { x: box.left + Math.min(box.width, innerWidth - box.left - 20) * .78, y: box.top + Math.min(box.height, 240) * .76 };
     const target = p < .48 ? { x: box.left + 8, y: box.top + 8 } : end;
-    if (p < .48) {
+    if (task.element === signature) {
+      const ink = signatureProgress(p);
+      const approach = ease(p / .18);
+      const x = box.left + box.width * (.13 + .74 * ink);
+      const y = box.top + box.height * (.5 - Math.sin(ink * Math.PI * 2) * .09);
+      agent.x = agent.from.x + (x - agent.from.x) * approach;
+      agent.y = agent.from.y + (y - agent.from.y) * approach;
+    } else if (p < .48) {
       const u = ease(p / .48), inverse = 1 - u;
       const control = { x: (agent.from.x + target.x) / 2, y: Math.min(agent.from.y, target.y) - 62 };
       agent.x = inverse * inverse * agent.from.x + 2 * inverse * u * control.x + u * u * target.x;
@@ -175,9 +192,29 @@
     agent.frame.style.height = `${Math.max(0, box.height * draw).toFixed(2)}px`;
     agent.label.textContent = `${Math.round(box.width)} × ${Math.round(box.height)}`;
   }
-  function clearTypeReview() {
+  function signatureProgress(p) {
+    return clamp((p - .18) / .75);
+  }
+  function paintSignature(progress) {
+    signature.dispatchEvent(new CustomEvent('signature:build', { detail: progress }));
+  }
+  function buildSignature(task, p) {
+    if (p < .18) return;
+    const complete = p >= .93;
+    signature.classList.add('is-built');
+    paintSignature(complete ? 1 : signatureProgress(p));
+    if (complete) {
+      task.built = true;
+      signature.inert = false;
+      signature.classList.add('is-signature-revealed');
+    }
+  }
+  function clearTypeReview(keepBrand = false) {
     if (swatches) swatches.hidden = true;
-    if (hero) delete hero.dataset.typeTone;
+    if (hero) {
+      if (keepBrand && typeColors.length) hero.dataset.typeTone = 'cyan';
+      else delete hero.dataset.typeTone;
+    }
     typeColors.forEach(color => color.classList.remove('is-active'));
   }
   function swatchPosition(color) {
@@ -186,7 +223,7 @@
   }
   function updateTypeReview() {
     if (!typeReview || elapsed < typeReview.start || elapsed >= typeReview.end) {
-      if (swatches && !swatches.hidden) clearTypeReview();
+      if (swatches && !swatches.hidden) clearTypeReview(true);
       return null;
     }
     const { agent } = typeReview;
@@ -232,7 +269,11 @@
     for (const task of tasks) {
       if (elapsed < task.start) continue;
       if (task.built) continue;
-      const p = (elapsed - task.start) / CONFIG.duration;
+      const p = (elapsed - task.start) / task.duration;
+      if (task.element === signature) {
+        buildSignature(task, p);
+        continue;
+      }
       if (p > .25) task.element.classList.add('is-wiring');
       if (p > .6) {
         task.element.classList.add('is-built');
@@ -267,6 +308,11 @@
     followMotion = null;
     layers.forEach(layer => { layer.classList.remove('is-built', 'is-wiring'); layer.style.removeProperty('opacity'); layer.inert = true; });
     document.body.classList.add('is-building');
+    if (signature) {
+      signature.classList.remove('is-signature-revealed');
+      paintSignature(0);
+      signature.hidden = false;
+    }
     document.documentElement.classList.add('assembly-playing');
     state = 'playing';
     // 起點按鈕也會進入組裝，焦點移至持續可用的控制列，Space 才會暫停。
@@ -296,7 +342,11 @@
     const focusWasOnSkip = document.activeElement === skip;
     cancelAnimationFrame(raf);
     state = 'finished';
-    clearTypeReview();
+    clearTypeReview(true);
+    if (signature && !signature.classList.contains('is-signature-revealed')) {
+      signature.hidden = true;
+      paintSignature(0);
+    }
     followMotion = null;
     elapsed = totalTime;
     document.body.classList.remove('is-building', 'is-playing');
