@@ -130,6 +130,8 @@ await check('保留八個語意段落，署名圖層在組裝前隱藏', () => {
   assert.equal(layers.length, 42);
   assert.equal(signature.closest('[data-build-group]').dataset.buildGroup, 'contact');
   assert.notEqual(signature.getAttribute('hidden'), null);
+  assert.deepEqual(signature.querySelectorAll('.signature-greeting .signature-glyph').map(glyph => glyph.textContent), Array.from('你好，我是Louis。'));
+  assert.deepEqual(signature.querySelectorAll('.signature-thanks .signature-glyph').map(glyph => glyph.textContent), Array.from('謝謝觀看！'));
   assert.deepEqual(groups.map(group => group.dataset.buildGroup), ['header', 'hero', 'about', 'work', 'tools', 'stack', 'contact', 'footer']);
   assert.ok(layers.every(layer => layer.closest('[data-build-group]')));
   assert.ok(layers.filter(layer => layer !== signature).every(layer => layer.getAttribute('hidden') === null && !/opacity\s*:\s*0/.test(layer.getAttribute('style') ?? '')));
@@ -288,7 +290,7 @@ await check('真實外框初始化將舊深鏈導向同站 library 並保留 has
 await check('正式版／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.6.0');
+  assert.equal(version.version, '2.7.0');
   assert.equal(version.updatedAt, '2026-12-01');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');

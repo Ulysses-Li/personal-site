@@ -1,6 +1,6 @@
 # 工程工作台與多游標組裝維護
 
-更新：2026-12-01，版次 2.6.0。正式首頁為 `dist/index.html`，日常修改使用 `dist/workbench/`。深色知識庫、履歷及作品閱讀頁見 [閱讀頁維護說明](library-pages.md)。原 `dist/experiments/assembly/` 保留作設計過程參考。
+更新：2026-12-01，版次 2.7.0。正式首頁為 `dist/index.html`，日常修改使用 `dist/workbench/`。深色知識庫、履歷及作品閱讀頁見 [閱讀頁維護說明](library-pages.md)。原 `dist/experiments/assembly/` 保留作設計過程參考。
 
 本機瀏覽器與資料回歸見 [QA.md](../QA.md)；工作台結構檢查執行 `node scripts/check-workbench.mjs`，閱讀頁檢查執行 `node scripts/check-library.mjs`。2.1.0 本機 QA 已完成。發布沿用 `lab.cwli.dev` 的 GitHub Pages 流程，部署結果以 GitHub Actions 對應提交及發布後核對為準，本文件不以本機結果宣稱線上成功。
 
@@ -14,7 +14,7 @@
 
 進入後可按「看它組裝起來」或控制列「組裝」。控制列提供暫停、繼續、跟隨、速度、略過及重播。Space 播放／暫停、R 重播、A 切換跟隨，1／2／3 分別為 0.75／1／1.5 倍，Escape 略過動畫。焦點在按鈕時保留原生鍵盤操作。
 
-聯絡區的粒子署名是組裝演出的一層。Type 游標帶領四個游標進場，先顯示「你好，我是 Louis。」再分工排出 `data/site.js` 的姓名，最後集合謝幕並留下「謝謝觀看！」。完成後移動游標或輕點畫布，游標會短暫散開再歸位。直接進入、提前略過署名或啟用減少動態時，聯絡區直接提供標題與聯絡入口。
+聯絡區的粒子署名是組裝演出的一層。放大的 Type 游標逐字寫出「你好，我是 Louis。」，接著四個游標分工排出 `data/site.js` 的姓名，再由 Type 逐字寫出「謝謝觀看！」。謝幕完成後於 1× 停留 3.2 秒才接續聯絡區內容。時間在 `motion.js` 的 `signatureTiming`，兩行字在 `dist/index.html` 的 `.signature-message`，每個需要寫出的字包在 `.signature-glyph`。完成後移動游標或輕點畫布，游標會短暫散開再歸位。直接進入、提前略過署名或啟用減少動態時，聯絡區直接提供標題與聯絡入口。
 
 ## 正式版檔案
 

@@ -1174,7 +1174,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   padding-bottom: 56px;
 }
 
-/* 粒子署名｜兩段短句共用同一列，游標在下方開放舞台移動及排字。 */
+/* 粒子署名｜兩段短句共用同一列；單字依游標時間軸揭開，等待時保留量測位置。 */
 .particle-panel {
   margin-bottom: clamp(28px, 4.5vw, 64px);
 }
@@ -1193,13 +1193,16 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 .signature-message>p {
   grid-area: 1 / 1;
   visibility: hidden;
-  opacity: 0;
-  transform: translateY(.15em);
   font-size: clamp(1.625rem, 4.45vw, 4.125rem);
   font-weight: 750;
   line-height: 1.22;
   letter-spacing: -.025em;
-  transition: opacity .22s ease-out, transform .22s ease-out;
+  white-space: nowrap;
+}
+
+.signature-glyph {
+  display: inline-block;
+  clip-path: inset(0 calc(100% - var(--signature-reveal, 0%)) 0 0);
 }
 
 .signature-thanks {
@@ -1209,12 +1212,6 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 .particle-panel[data-signature-phase="greeting"] .signature-greeting,
 .particle-panel[data-signature-phase="thanks"] .signature-thanks {
   visibility: visible;
-  opacity: 1;
-  transform: none;
-}
-
-body.is-building:not(.is-playing) .signature-message>p {
-  transition: none;
 }
 
 .particle-stage {
@@ -1255,14 +1252,19 @@ body.is-building:not(.is-playing) .signature-message>p {
 
 /* 署名時的領航游標比一般圖層游標大，方便追蹤行進路線。 */
 .builder-cursor.is-signature-agent>svg {
-  width: 28px;
-  height: 34px;
-  filter: drop-shadow(0 0 7px currentColor);
+  width: 42px;
+  height: 50px;
+  filter: drop-shadow(0 0 6px currentColor);
 }
 
 .builder-cursor.is-signature-agent>.cursor-label {
-  top: 27px;
-  left: 23px;
+  top: 39px;
+  left: 33px;
+}
+
+.builder-cursor.is-signature-agent.is-label-left>.cursor-label {
+  right: 100%;
+  left: auto;
 }
 
 @media (max-width: 760px) {
@@ -1271,13 +1273,13 @@ body.is-building:not(.is-playing) .signature-message>p {
   }
 
   .builder-cursor.is-signature-agent>svg {
-    width: 22px;
-    height: 27px;
+    width: 34px;
+    height: 41px;
   }
 
   .builder-cursor.is-signature-agent>.cursor-label {
-    top: 22px;
-    left: 18px;
+    top: 32px;
+    left: 27px;
   }
 }
 

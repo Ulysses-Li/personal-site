@@ -48,7 +48,14 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
     fill(path) {
       assert.ok(path instanceof Path2D);
       const density = canvas.width / box.width || 1;
-      sprites.push({ x: transform[4] / density, y: transform[5] / density, size: Math.hypot(transform[0], transform[1]) / density, color: this.fillStyle, opacity: this.globalAlpha });
+      sprites.push({
+        x: transform[4] / density,
+        y: transform[5] / density,
+        size: Math.hypot(transform[0], transform[1]) / density,
+        angle: Math.atan2(transform[1], transform[0]),
+        color: this.fillStyle,
+        opacity: this.globalAlpha
+      });
     },
     stroke() {}
   };
@@ -191,7 +198,7 @@ check('沒有 toolbar 也能顯示固定姓名；進屏、重複通知與久置�
   for (const index of [0, 1, 2, 3, 5]) assert.ok(Math.abs(runs[index + 1].x - runs[index].x - runs[index].width - size * 0.1) < 0.001);
   assert.ok(Math.abs(runs[5].x - runs[4].x - runs[4].width - size * 0.55) < 0.001);
   assert.ok(runs.at(-1).x + runs.at(-1).width - runs[0].x <= app.box.width * 0.78 + 0.001);
-  assert.ok(app.sprites.every(sprite => sprite.opacity === 1 && sprite.size >= 0.58 && sprite.size <= 0.94));
+  assert.ok(app.sprites.every(sprite => sprite.opacity === 1 && sprite.size >= 0.65 && sprite.size <= 1.04));
   for (const run of runs) {
     assert.ok(app.sprites.some(sprite => sprite.x >= run.x && sprite.x <= run.x + run.width), `每個字都必須有游標：${run.text}`);
   }
@@ -340,6 +347,7 @@ check('Canvas 不可用或沒有可取樣像素時，保留文字後備且不排
 });
 
 check('四游標依同一條時間軸進場、鞠躬、分工及謝幕；重播清空畫面', () => {
+  const lead = sprite => sprite.size > 1.5;
   const app = boot({ compact: true, revealed: false, width: 0, height: 0 });
   app.visible(true);
   assert.equal(app.snapshot().length, 0);
@@ -352,7 +360,7 @@ check('四游標依同一條時間軸進場、鞠躬、分工及謝幕；重播�
   const bow = app.snapshot();
   assert.ok(differs(arrival, bow));
   assert.ok(bow.every(([, y]) => y > app.box.height * 0.55));
-  assert.ok(app.sprites.every(sprite => sprite.size < 1.2));
+  assert.ok(app.sprites.every(sprite => sprite.size >= 2 && sprite.size < 2.34));
   app.build(0.27);
   const split = app.snapshot();
   assert.ok(differs(bow, split));
@@ -366,13 +374,13 @@ check('四游標依同一條時間軸進場、鞠躬、分工及謝幕；重播�
   app.pointer('pointerdown', 'touch');
   assert.equal(app.pending(), 0);
   app.resize(390, 220);
-  assert.equal(app.sprites.filter(sprite => sprite.size > 1).length, 4);
+  assert.equal(app.sprites.filter(lead).length, 4);
   app.build(0.9);
-  const endParticles = app.sprites.filter(sprite => sprite.size < 1);
-  assert.equal(app.sprites.filter(sprite => sprite.size > 1).length, 4);
-  assert.ok(app.sprites.filter(sprite => sprite.size > 1).every(sprite => sprite.y < app.box.height * 0.5));
+  const endParticles = app.sprites.filter(sprite => !lead(sprite));
+  assert.equal(app.sprites.filter(lead).length, 4);
+  assert.ok(app.sprites.filter(lead).every(sprite => sprite.y < app.box.height * 0.5));
   app.build(0.985);
-  assert.ok(app.sprites.filter(sprite => sprite.size > 1).every(sprite => sprite.opacity < 0.5));
+  assert.ok(app.sprites.filter(lead).every(sprite => sprite.opacity < 0.5));
   app.build(1);
   assert.deepEqual(app.sprites, endParticles, '謝幕後只保留已組成的姓名游標');
   assert.ok(app.snapshot().length > partial && app.snapshot().length <= 200);
@@ -383,5 +391,32 @@ check('四游標依同一條時間軸進場、鞠躬、分工及謝幕；重播�
   assert.equal(app.snapshot().length, 0);
 });
 
-console.log(`\n游標粒子生命週期：${passed}/9 組通過。`);
+check('領隊游標在 265×144 舞台保留旋轉空間，集合時排列清楚', () => {
+  const desktop = boot({ revealed: false });
+  desktop.build(0.15);
+  assert.ok(desktop.sprites.every(sprite => sprite.size * 13 >= 40));
+
+  const mobile = boot({ compact: true, revealed: false, width: 265, height: 144 });
+  const vertices = [[-3, -5], [-3, 6], [0, 3], [2, 8], [4, 7], [2, 2], [6, 2]];
+  for (const time of [0.04, 0.15, 0.185, 0.27, 0.52, 0.92, 0.98]) {
+    mobile.build(time);
+    const crew = mobile.sprites.filter(sprite => sprite.size > 1.5);
+    assert.equal(crew.length, 4);
+    for (const sprite of crew) {
+      const cosine = Math.cos(sprite.angle);
+      const sine = Math.sin(sprite.angle);
+      for (const [x, y] of vertices) {
+        const px = sprite.x + (x * cosine - y * sine) * sprite.size;
+        const py = sprite.y + (x * sine + y * cosine) * sprite.size;
+        assert.ok(px > 1 && px < mobile.box.width - 1 && py > 1 && py < mobile.box.height - 1);
+      }
+    }
+  }
+  mobile.build(0.15);
+  const crew = mobile.sprites;
+  assert.ok(crew.every(sprite => sprite.size * 13 >= 30));
+  for (let i = 1; i < crew.length; i++) assert.ok(crew[i].x - crew[i - 1].x >= 32);
+});
+
+console.log(`\n游標粒子生命週期：${passed}/10 組通過。`);
 console.log('範圍：真實腳本的組裝繪製、靜態／短互動、排程、字寬設定與生命週期。實際字型外觀與觸控於瀏覽器驗收。');

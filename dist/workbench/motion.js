@@ -8,7 +8,6 @@
   // 01｜可調設定：先轉場、再組裝、最後停留閱讀；所有時間使用毫秒。
   const CONFIG = {
     duration: 1100,
-    signatureDuration: 4900,
     sectionPreparation: 760,
     scrollDuration: 650,
     readingMinimum: 1100,
@@ -24,6 +23,18 @@
       { label: 'detail', color: '#eaa4d3' }
     ]
   };
+  // 聯絡區和首頁共用播放時鐘。讀完謝幕文字才往下捲動。
+  const signatureTiming = {
+    greetingStart: 520,
+    greetingEnd: 3000,
+    nameStart: 3700,
+    nameEnd: 6800,
+    thanksStart: 7440,
+    thanksEnd: 9000,
+    leaveEnd: 9400,
+    readingEnd: 12200
+  };
+  const glyphApproach = .36;
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compact = window.matchMedia('(max-width:760px)');
   const layers = [...document.querySelectorAll('[data-build]')];
@@ -44,6 +55,10 @@
   const heroActions = heroCopy?.querySelector('.hero-actions');
   const signature = document.querySelector('[data-signature]');
   const signatureStage = signature?.querySelector('.particle-stage');
+  const signatureLines = {
+    greeting: [...(signature?.querySelectorAll('.signature-greeting .signature-glyph') ?? [])].map(element => ({ element, reveal: 0 })),
+    thanks: [...(signature?.querySelectorAll('.signature-thanks .signature-glyph') ?? [])].map(element => ({ element, reveal: 0 }))
+  };
   const swatches = document.querySelector('#type-swatches');
   const typeColors = [...(swatches?.querySelectorAll('[data-tone]') ?? [])];
   // 每顆色票留有可辨識的停留時間，與組裝、暫停及倍速共用時鐘。
@@ -52,6 +67,7 @@
   let state = 'ready', speed = 1, follow = true, raf = 0, lastPercent = -1;
   let currentSection = null, followMotion = null, typeReview = null;
   let followNeedsFraming = false;
+  let lastSignatureProgress;
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   const ease = value => 1 - Math.pow(1 - clamp(value), 3);
 
@@ -94,7 +110,7 @@
       const makesSignature = !!signature && items.includes(signature);
       const regularItems = makesSignature ? items.filter(item => item !== signature) : items;
       // 署名獨佔 Type 游標一段時間，避免手機上同一角色同時點兩個圖層。
-      const regularStart = contentStart + (makesSignature ? CONFIG.signatureDuration : 0);
+      const regularStart = contentStart + (makesSignature ? signatureTiming.readingEnd : 0);
       const buildEnd = regularStart + (regularItems.length ? (regularItems.length - 1) * stagger + CONFIG.duration : 0);
       const headingId = group.getAttribute('aria-labelledby');
       const heading = headingId ? document.getElementById(headingId) : null;
@@ -103,7 +119,7 @@
       const typeDuration = group === hero && typographer && typeColors.length ? typeColors.length * typeTiming.step + typeTiming.settle : 0;
       if (typeDuration) typeReview = { start: buildEnd, end: buildEnd + typeDuration, agent: typographer, from: null, picked: -1 };
       sections.push({ group, anchor, start: offset, contentStart, buildEnd, end: buildEnd + typeDuration + reading });
-      if (makesSignature) tasks.push({ element: signature, group, start: contentStart, end: regularStart, duration: CONFIG.signatureDuration, agent: agents.indexOf(typographer), built: false });
+      if (makesSignature) tasks.push({ element: signature, group, start: contentStart, end: regularStart, duration: signatureTiming.readingEnd, agent: agents.indexOf(typographer), built: false });
       regularItems.forEach((element, index) => {
         const start = regularStart + index * stagger;
         tasks.push({ element, group, start, end: start + CONFIG.duration, duration: CONFIG.duration, agent: index % agents.length, built: false });
@@ -167,7 +183,7 @@
   }
   function moveAgent(agent, task, now) {
     if (!task) {
-      agent.cursor.classList.remove('is-active', 'is-signature-agent');
+      agent.cursor.classList.remove('is-active', 'is-signature-agent', 'is-label-left');
       agent.frame.classList.remove('is-active');
       agent.job = null;
       return;
@@ -176,22 +192,16 @@
       agent.job = task;
       agent.from = { x: agent.x, y: agent.y };
     }
+    if (task.element === signature) {
+      moveSignatureAgent(agent, now - task.start);
+      return;
+    }
     const p = clamp((now - task.start) / task.duration);
-    const makesSignature = task.element === signature;
-    const box = (makesSignature && signatureStage ? signatureStage : task.element).getBoundingClientRect();
-    agent.cursor.classList.toggle('is-signature-agent', makesSignature);
+    const box = task.element.getBoundingClientRect();
+    agent.cursor.classList.remove('is-signature-agent', 'is-label-left');
     const end = { x: box.left + Math.min(box.width, innerWidth - box.left - 20) * .78, y: box.top + Math.min(box.height, 240) * .76 };
     const target = p < .48 ? { x: box.left + 8, y: box.top + 8 } : end;
-    if (makesSignature) {
-      const ink = signatureProgress(p);
-      const approach = ease(p / .12);
-      const assembly = clamp((ink - .22) / .60);
-      const departure = ease((ink - .82) / .18);
-      const x = box.left + box.width * (.10 + .03 * ease(ink / .22) + .72 * assembly + .035 * departure);
-      const y = box.top + box.height * (.27 + .24 * ease(ink / .22) - Math.sin(assembly * Math.PI * 2) * .09 - .21 * departure);
-      agent.x = agent.from.x + (x - agent.from.x) * approach;
-      agent.y = agent.from.y + (y - agent.from.y) * approach;
-    } else if (p < .48) {
+    if (p < .48) {
       const u = ease(p / .48), inverse = 1 - u;
       const control = { x: (agent.from.x + target.x) / 2, y: Math.min(agent.from.y, target.y) - 62 };
       agent.x = inverse * inverse * agent.from.x + 2 * inverse * u * control.x + u * u * target.x;
@@ -205,29 +215,93 @@
     agent.cursor.classList.toggle('is-active', visible);
     agent.cursor.style.transform = `translate3d(${agent.x.toFixed(2)}px,${agent.y.toFixed(2)}px,0)`;
     const draw = clamp((p - .25) / .32);
-    agent.frame.classList.toggle('is-active', visible && !makesSignature && p > .25 && p < .94);
+    agent.frame.classList.toggle('is-active', visible && p > .25 && p < .94);
     agent.frame.style.transform = `translate3d(${box.left.toFixed(2)}px,${box.top.toFixed(2)}px,0)`;
     agent.frame.style.width = `${Math.max(0, box.width * draw).toFixed(2)}px`;
     agent.frame.style.height = `${Math.max(0, box.height * draw).toFixed(2)}px`;
     agent.label.textContent = `${Math.round(box.width)} × ${Math.round(box.height)}`;
   }
-  function signatureProgress(p) {
-    return clamp((p - .12) / .82);
+  // 每格先讓游標移到下一個字，再從左到右寫出該字。實際字寬及行距以排版為準。
+  function glyphAdvance(line, local, start, end) {
+    return clamp((local - start) / (end - start)) * line.length;
+  }
+  function glyphInk(local) {
+    return clamp((local - glyphApproach) / (1 - glyphApproach));
+  }
+  function paintLine(line, advance) {
+    line.forEach((glyph, index) => {
+      const reveal = Math.round(glyphInk(advance - index) * 100);
+      if (reveal === glyph.reveal) return;
+      glyph.reveal = reveal;
+      glyph.element.style.setProperty('--signature-reveal', `${reveal}%`);
+    });
+  }
+  function glide(from, to, p, lift = 0) {
+    const u = ease(p);
+    return { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - Math.sin(u * Math.PI) * lift };
+  }
+  function writingPoint(line, advance, fallback) {
+    if (!line.length) return fallback;
+    const index = Math.min(line.length - 1, Math.floor(advance));
+    const offset = advance - index;
+    const box = line[index].element.getBoundingClientRect();
+    const tip = { x: box.left - 3 + box.width * glyphInk(offset), y: box.bottom - Math.min(12, box.height * .16) };
+    if (index === 0 || offset >= glyphApproach) return tip;
+    const previous = line[index - 1].element.getBoundingClientRect();
+    return glide({ x: previous.right - 3, y: previous.bottom - Math.min(12, previous.height * .16) }, tip, offset / glyphApproach, 9);
+  }
+  function moveSignatureAgent(agent, local) {
+    const active = local < signatureTiming.leaveEnd;
+    agent.frame.classList.remove('is-active');
+    const box = signature.getBoundingClientRect();
+    agent.cursor.classList.toggle('is-active', active && box.bottom > 0 && box.top < innerHeight);
+    agent.cursor.classList.toggle('is-signature-agent', active);
+    if (!active) return;
+
+    const stageBox = (signatureStage ?? signature).getBoundingClientRect();
+    const { greeting, thanks } = signatureLines;
+    const t = signatureTiming;
+    const lane = p => ({
+      x: stageBox.left + stageBox.width * (.12 + .74 * p),
+      y: stageBox.top + stageBox.height * (.58 - .10 * Math.sin(p * Math.PI * 2))
+    });
+    let point;
+    if (local < t.greetingStart) {
+      point = glide(agent.from, writingPoint(greeting, 0, lane(0)), local / t.greetingStart, 34);
+    } else if (local < t.nameStart) {
+      const advance = glyphAdvance(greeting, local, t.greetingStart, t.greetingEnd);
+      point = writingPoint(greeting, advance, lane(0));
+      if (local > t.nameStart - 360) point = glide(point, lane(0), (local - (t.nameStart - 360)) / 360, 20);
+    } else if (local < t.nameEnd) {
+      point = lane((local - t.nameStart) / (t.nameEnd - t.nameStart));
+    } else if (local < t.thanksStart) {
+      point = glide(lane(1), writingPoint(thanks, 0, lane(1)), (local - t.nameEnd) / (t.thanksStart - t.nameEnd), 36);
+    } else {
+      const advance = glyphAdvance(thanks, local, t.thanksStart, t.thanksEnd);
+      point = writingPoint(thanks, advance, lane(1));
+      if (local > t.thanksEnd) point = glide(point, { x: point.x + 54, y: point.y - 34 }, (local - t.thanksEnd) / (t.leaveEnd - t.thanksEnd), 8);
+    }
+    agent.x = clamp(point.x, 5, innerWidth - 48);
+    agent.y = point.y;
+    agent.cursor.classList.toggle('is-label-left', agent.x > innerWidth - 86);
+    agent.cursor.style.transform = `translate3d(${agent.x.toFixed(2)}px,${agent.y.toFixed(2)}px,0)`;
   }
   function paintSignature(progress) {
+    if (progress === lastSignatureProgress) return;
+    lastSignatureProgress = progress;
     signature.dispatchEvent(new CustomEvent('signature:build', { detail: progress }));
   }
-  function buildSignature(task, p) {
-    if (p < .12) return;
-    const progress = signatureProgress(p);
-    const complete = p >= .94;
+  function buildSignature(task, local) {
+    const t = signatureTiming;
+    const phase = local < t.nameEnd ? 'greeting' : 'thanks';
     signature.classList.add('is-built');
-    if (progress >= .10) {
-      const phase = progress >= .80 ? 'thanks' : 'greeting';
-      if (signature.dataset.signaturePhase !== phase) signature.dataset.signaturePhase = phase;
-    }
-    paintSignature(complete ? 1 : progress);
-    if (complete) {
+    if (signature.dataset.signaturePhase !== phase) signature.dataset.signaturePhase = phase;
+    const start = phase === 'greeting' ? t.greetingStart : t.thanksStart;
+    const end = phase === 'greeting' ? t.greetingEnd : t.thanksEnd;
+    const line = signatureLines[phase];
+    paintLine(line, glyphAdvance(line, local, start, end));
+    paintSignature(clamp((local - t.nameStart) / (t.nameEnd - t.nameStart)));
+    if (local >= t.thanksEnd) {
       task.built = true;
       signature.inert = false;
       signature.classList.add('is-signature-revealed');
@@ -294,11 +368,11 @@
     for (const task of tasks) {
       if (elapsed < task.start) continue;
       if (task.built) continue;
-      const p = (elapsed - task.start) / task.duration;
       if (task.element === signature) {
-        buildSignature(task, p);
+        buildSignature(task, elapsed - task.start);
         continue;
       }
+      const p = (elapsed - task.start) / task.duration;
       if (p > .25) task.element.classList.add('is-wiring');
       if (p > .6) {
         task.element.classList.add('is-built');
@@ -337,6 +411,8 @@
     if (signature) {
       signature.classList.remove('is-signature-revealed');
       delete signature.dataset.signaturePhase;
+      paintLine(signatureLines.greeting, 0);
+      paintLine(signatureLines.thanks, 0);
       paintSignature(0);
       signature.hidden = false;
     }
@@ -381,7 +457,7 @@
     document.body.classList.remove('is-building', 'is-playing');
     document.documentElement.classList.remove('assembly-playing');
     layers.forEach(layer => { layer.classList.remove('is-built', 'is-wiring'); layer.style.removeProperty('opacity'); layer.inert = false; });
-    agents.forEach(agent => { agent.cursor.classList.remove('is-active', 'is-signature-agent'); agent.frame.classList.remove('is-active'); });
+    agents.forEach(agent => { agent.cursor.classList.remove('is-active', 'is-signature-agent', 'is-label-left'); agent.frame.classList.remove('is-active'); });
     updateControls();
     lastPercent = -1;
     updateProgress();

@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.6.0',
+  version: '2.7.0',
   updatedAt: '2026-12-01',
-  summary: '依視窗高度調整首頁取景，聯絡區由放大的游標協作招呼、排出姓名並謝幕。'
+  summary: '放大聯絡區的游標，讓招呼與謝幕逐字寫出，再停留讓觀眾閱讀。'
 };

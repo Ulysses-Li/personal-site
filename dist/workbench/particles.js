@@ -104,7 +104,7 @@
       }
     }
     const spacing = Math.max(compact.matches ? 4.6 : 6.4, Math.sqrt(area / budget));
-    particleSize = Math.min(compact.matches ? 0.59 : 0.94, spacing * 0.092);
+    particleSize = Math.min(compact.matches ? 0.65 : 1.04, spacing * 0.102);
     const points = [];
     for (let y = spacing / 2, row = 0; y < height; y += spacing, row++) {
       for (let x = spacing / 2 + (row % 2) * spacing / 2; x < width; x += spacing) {
@@ -154,9 +154,13 @@
   }
   function drawCrew(density, work) {
     const centerIndex = (CREW.length - 1) / 2;
-    const centerGap = Math.min(36, width * 0.079);
+    const centerGap = Math.min(52, width * 0.125);
     const range = nameLayout.width / CREW.length;
     const waveHeight = Math.min(34, height * 0.12);
+    const cursorScale = compact.matches ? 2.34 : 3.10;
+    // 放大領隊後保留翻轉幅度所需的空間，避免窄手機上的游標在舞台邊緣被裁掉。
+    const edgeX = Math.min(width / 2, cursorScale * 10.6);
+    const edgeY = Math.min(height / 2, cursorScale * 10.6);
     CREW.forEach((agent, index) => {
       const position = index - centerIndex;
       const bowX = width / 2 + position * centerGap;
@@ -197,7 +201,9 @@
         y = thanksY - waveHeight * leave * 1.3;
         opacity = 1 - leave;
       }
-      paintCursor(density, x, y + bow * waveHeight * 0.48, (compact.matches ? 1.37 : 2.18) * (1 - bow * 0.19), agent.color, opacity, rotation + bow * 0.42);
+      const safeX = Math.max(edgeX, Math.min(width - edgeX, x));
+      const safeY = Math.max(edgeY, Math.min(height - edgeY, y + bow * waveHeight * 0.48));
+      paintCursor(density, safeX, safeY, cursorScale * (1 - bow * 0.14), agent.color, opacity, rotation + bow * 0.42);
     });
   }
 
