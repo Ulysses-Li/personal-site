@@ -29,10 +29,9 @@
     greetingEnd: 3600,
     nameStart: 4250,
     nameEnd: 7450,
-    thanksStart: 8090,
-    thanksEnd: 10350,
-    leaveEnd: 10750,
-    readingEnd: 13550
+    relayStart: 8450,
+    relayEnd: 14250,
+    readingEnd: 19050
   };
   // 以詞組分配移動、整字預覽、確認和停留的比例。
   const composition = { approach: 1, character: .72, touch: .42, verify: .95, mark: 1.15 };
@@ -293,7 +292,9 @@
     return { x: point.x, y: point.y + Math.sin(tap * Math.PI) * 9 };
   }
   function moveSignatureAgent(agent, local) {
-    const active = local < signatureTiming.leaveEnd;
+    const t = signatureTiming;
+    const fountainPenReady = signature.dataset.farewellReady === 'true';
+    const active = local < (fountainPenReady ? t.relayStart : t.relayEnd);
     agent.frame.classList.remove('is-active');
     const box = signature.getBoundingClientRect();
     agent.cursor.classList.toggle('is-active', active && box.bottom > 0 && box.top < innerHeight);
@@ -302,7 +303,6 @@
 
     const stageBox = (signatureStage ?? signature).getBoundingClientRect();
     const { greeting, thanks } = signatureLines;
-    const t = signatureTiming;
     const lane = p => ({
       x: stageBox.left + stageBox.width * (.12 + .74 * p),
       y: stageBox.top + stageBox.height * (.58 - .10 * Math.sin(p * Math.PI * 2))
@@ -316,12 +316,15 @@
       if (local > t.nameStart - 360) point = glide(point, lane(0), (local - (t.nameStart - 360)) / 360, 20);
     } else if (local < t.nameEnd) {
       point = lane((local - t.nameStart) / (t.nameEnd - t.nameStart));
-    } else if (local < t.thanksStart) {
-      point = glide(lane(1), writingPoint(thanks, 0, lane(1)), (local - t.nameEnd) / (t.thanksStart - t.nameEnd), 36);
+    } else if (fountainPenReady) {
+      // 完成署名後將舞台交給鋼筆。這段離場也隨播放、暫停和倍速前進。
+      const end = lane(1);
+      point = glide(end, { x: end.x + 60, y: end.y - 43 }, (local - (t.relayStart - 400)) / 400, 12);
+    } else if (local < t.relayStart) {
+      point = glide(lane(1), writingPoint(thanks, 0, lane(1)), (local - t.nameEnd) / (t.relayStart - t.nameEnd), 36);
     } else {
-      const advance = glyphAdvance(thanks, local, t.thanksStart, t.thanksEnd);
+      const advance = glyphAdvance(thanks, local, t.relayStart, t.relayEnd);
       point = writingPoint(thanks, advance, lane(1));
-      if (local > t.thanksEnd) point = glide(point, { x: point.x + 54, y: point.y - 34 }, (local - t.thanksEnd) / (t.leaveEnd - t.thanksEnd), 8);
     }
     agent.x = clamp(point.x, 5, innerWidth - 48);
     agent.y = point.y;
@@ -335,15 +338,19 @@
   }
   function buildSignature(task, local) {
     const t = signatureTiming;
-    const phase = local < t.nameEnd ? 'greeting' : 'thanks';
+    const fountainPenReady = signature.dataset.farewellReady === 'true';
+    const showingGreeting = local < t.relayStart;
+    const phase = showingGreeting ? 'greeting' : fountainPenReady && local < t.relayEnd ? 'relay' : 'thanks';
     signature.classList.add('is-built');
     if (signature.dataset.signaturePhase !== phase) signature.dataset.signaturePhase = phase;
-    const start = phase === 'greeting' ? t.greetingStart : t.thanksStart;
-    const end = phase === 'greeting' ? t.greetingEnd : t.thanksEnd;
-    const line = signatureLines[phase];
-    paintLine(line, glyphAdvance(line, local, start, end));
-    paintSignature(clamp((local - t.nameStart) / (t.nameEnd - t.nameStart)));
-    if (local >= t.thanksEnd) {
+    if (showingGreeting) paintLine(signatureLines.greeting, glyphAdvance(signatureLines.greeting, local, t.greetingStart, t.greetingEnd));
+    else if (!fountainPenReady) paintLine(signatureLines.thanks, glyphAdvance(signatureLines.thanks, local, t.relayStart, t.relayEnd));
+
+    // 0–1 排出姓名，1–2 由同一批箭頭接力。畫布失效時留在原本的署名。
+    const name = clamp((local - t.nameStart) / (t.nameEnd - t.nameStart));
+    const relay = fountainPenReady ? clamp((local - t.relayStart) / (t.relayEnd - t.relayStart)) : 0;
+    paintSignature(name + relay);
+    if (local >= t.relayEnd) {
       task.built = true;
       signature.inert = false;
       signature.classList.add('is-signature-revealed');

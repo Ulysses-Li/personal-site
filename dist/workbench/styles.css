@@ -1174,7 +1174,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   padding-bottom: 56px;
 }
 
-/* 粒子署名｜兩段短句共用一列，組字先預覽再確認。 */
+/* 粒子署名｜招呼用詞組預覽，謝幕使用下方的鋼筆畫布。 */
 .particle-panel {
   margin-bottom: clamp(28px, 4.5vw, 64px);
 }
@@ -1264,13 +1264,13 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 }
 
 .particle-panel[data-signature-phase="greeting"] .signature-greeting,
-.particle-panel[data-signature-phase="thanks"] .signature-thanks {
+.particle-panel[data-signature-phase="thanks"]:not([data-farewell-ready="true"]) .signature-thanks {
   visibility: visible;
 }
 
 .particle-stage {
   position: relative;
-  height: clamp(166px, 20vw, 280px);
+  height: clamp(248px, 24vw, 340px);
   overflow: hidden;
   touch-action: pan-y;
 }
@@ -1323,7 +1323,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 
 @media (max-width: 760px) {
   .particle-stage {
-    height: clamp(144px, 41vw, 190px);
+    height: clamp(232px, 38vw, 280px);
   }
 
   .builder-cursor.is-signature-agent>svg {
@@ -1340,7 +1340,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
 @media (max-width: 495px) {
   /* 窄手機用兩行留住筆畫，箭頭放大後仍有足夠高度。 */
   .particle-stage {
-    height: 188px;
+    height: 238px;
   }
 
   .particle-fallback {

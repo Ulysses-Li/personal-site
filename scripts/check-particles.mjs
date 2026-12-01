@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../dist/workbench/particles.js', import.meta.url), 'utf8');
+const strokes = await readFile(new URL('../dist/workbench/farewell-strokes.js', import.meta.url), 'utf8');
 
 function element() {
   const listeners = new Map();
@@ -24,7 +25,7 @@ function element() {
   };
 }
 
-function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, revealed = true, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
+function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, revealed = true, farewell = false, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
   let now = 0;
   let nextFrame = 0;
   const scheduled = new Map();
@@ -40,13 +41,25 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   const layouts = [];
   const queries = [];
   let draws = 0;
+  let pen = false;
+  let inkSegments = 0;
   let transform;
   const context = {
     setTransform(...values) { transform = values; },
-    clearRect() { sprites.length = 0; draws++; },
-    fillText() { assert.fail('姓名只可印在取樣用畫布，舞台畫布只能畫游標'); },
+    clearRect() { sprites.length = 0; pen = false; inkSegments = 0; draws++; },
+    beginPath() {},
+    moveTo() {},
+    lineTo(x, y) {
+      assert.ok(Number.isFinite(x) && Number.isFinite(y));
+      inkSegments++;
+    },
+    fillText() { assert.fail('舞台畫布使用手寫筆畫及游標，不可直接填滿文字'); },
     fill(path) {
       assert.ok(path instanceof Path2D);
+      if (!path.source.startsWith('M-6 -9')) {
+        if (path.source.startsWith('M0 0')) pen = true;
+        return;
+      }
       const density = canvas.width / box.width || 1;
       sprites.push({
         x: transform[4] / density,
@@ -116,7 +129,9 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
       observe() {}
     };
   }
-  class Path2D {}
+  class Path2D {
+    constructor(source) { this.source = source; }
+  }
   const sandbox = {
     document, Uint8ClampedArray,
     performance: { now: () => now },
@@ -131,6 +146,7 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
     SITE_SETTINGS: { profile: { name } }
   };
   sandbox.window = sandbox;
+  if (farewell) vm.runInNewContext(strokes, sandbox, { timeout: 1000, filename: 'workbench/farewell-strokes.js' });
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: 'workbench/particles.js' });
   const build = detail => panel.emit('signature:build', { detail });
   if (revealed) build(1);
@@ -139,6 +155,8 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
     panel, canvas, fallback, queries, box, sprites, layouts,
     layout: () => layouts.at(-1) ?? [],
     build, pending: () => scheduled.size,
+    ink: () => inkSegments,
+    pen: () => pen,
     draws: () => draws,
     snapshot,
     visible(value) { observers.intersection([{ isIntersecting: value }]); },
@@ -422,18 +440,18 @@ check('領隊游標在 265×144 舞台保留旋轉空間，集合時排列清楚
 
 check('署名箭頭保留留白，窄舞台分兩行置中且逐行取樣', () => {
   for (const [options, minimumHeight, maximumHeight, maximumCount, lineCount] of [
-    [{ width: 800, height: 300 }, 16, 20, 140, 1],
-    [{ compact: true, width: 480, height: 188 }, 9, 12, 155, 1],
-    [{ compact: true, width: 375, height: 188 }, 9, 12, 200, 2],
-    [{ compact: true, width: 265, height: 144 }, 9, 12, 116, 2],
-    [{ compact: true, width: 265, height: 188 }, 9, 12, 116, 2]
+    [{ width: 800, height: 300 }, 21, 26, 110, 1],
+    [{ compact: true, width: 480, height: 188 }, 12, 15, 135, 1],
+    [{ compact: true, width: 375, height: 188 }, 12, 15, 150, 2],
+    [{ compact: true, width: 265, height: 144 }, 12, 15, 91, 2],
+    [{ compact: true, width: 265, height: 188 }, 12, 15, 91, 2]
   ]) {
     const app = boot(options);
     assert.ok(app.sprites.length > 0 && app.sprites.length <= maximumCount, `${options.width}×${options.height} 的箭頭數為 ${app.sprites.length}，上限為 ${maximumCount}`);
     for (const sprite of app.sprites) {
       const outerWidth = (12 + sprite.lineWidth) * sprite.size;
       const outerHeight = (18 + sprite.lineWidth) * sprite.size;
-      assert.ok(sprite.size * 18 >= minimumHeight && sprite.size * 18 <= maximumHeight);
+      assert.ok(sprite.size * 18 >= minimumHeight && sprite.size * 18 <= maximumHeight, `${options.width}×${options.height} 的箭頭高度為 ${sprite.size * 18}`);
       assert.equal(sprite.stroke, '#f4f8ffec');
       assert.ok(sprite.x > outerWidth / 2 && sprite.x < app.box.width - outerWidth / 2);
       assert.ok(sprite.y > outerHeight / 2 && sprite.y < app.box.height - outerHeight / 2);
@@ -452,7 +470,7 @@ check('署名箭頭保留留白，窄舞台分兩行置中且逐行取樣', () =
       const last = line.at(-1);
       assert.ok(Math.abs((first.x + last.x + last.width) / 2 - app.box.width / 2) < 0.001);
       const sprites = app.sprites.filter(sprite => sprite.y >= first.y - first.ascent && sprite.y <= first.y + first.descent);
-      if (lineCount === 2) assert.ok(new Set(sprites.map(sprite => sprite.y)).size >= 4);
+      if (lineCount === 2) assert.ok(new Set(sprites.map(sprite => sprite.y)).size >= 3);
       for (const run of line) {
         assert.ok(sprites.some(sprite => sprite.x >= run.x && sprite.x <= run.x + run.width), `每個字都須有游標：${run.text}`);
       }
@@ -460,5 +478,64 @@ check('署名箭頭保留留白，窄舞台分兩行置中且逐行取樣', () =
   }
 });
 
-console.log(`\n游標粒子生命週期：${passed}/11 組通過。`);
+check('同一批放大游標離開姓名，沿鋼筆走過的筆畫接力，手機與桌機均可歸位', () => {
+  for (const dimensions of [{ width: 1240, height: 315 }, { compact: true, width: 265, height: 240 }, { compact: true, width: 375, height: 240 }]) {
+    const app = boot({ farewell: true, ...dimensions });
+    assert.equal(app.panel.dataset.farewellReady, 'true');
+    app.visible(true);
+    const identity = app.sprites.map(({ color, size }) => [color, size]);
+    const name = app.snapshot();
+    assert.equal(app.ink(), 0);
+    app.build(1.12);
+    assert.ok(differs(name, app.snapshot()), '名字先解散成飛行的游標');
+    assert.equal(app.ink(), 0);
+    assert.deepEqual(app.sprites.map(({ color, size }) => [color, size]), identity);
+    app.build(1.43);
+    assert.ok(app.pen());
+    assert.ok(app.ink() > 0);
+    const inkPart = app.ink();
+    app.build(1.72);
+    assert.ok(app.ink() > inkPart);
+    const mid = app.snapshot();
+    app.step(12000);
+    assert.deepEqual(app.snapshot(), mid);
+    assert.equal(app.pending(), 0);
+    app.build(2);
+    assert.ok(!app.pen());
+    assert.ok(app.ink() > inkPart);
+    assert.deepEqual(app.sprites.map(({ color, size }) => [color, size]), identity);
+    const settled = app.snapshot();
+    assert.ok(differs(settled, name));
+    assert.ok(settled.every(([x, y]) => x > 0 && x < app.box.width && y > 0 && y < app.box.height));
+    for (const [index, arrow] of app.sprites.entries()) {
+      assert.ok(app.sprites.slice(index + 1).every(other =>
+        Math.abs(other.x - arrow.x) >= 9 * arrow.size || Math.abs(other.y - arrow.y) >= 13.5 * arrow.size
+      ), '謝幕隊形的箭頭中心需留出空間，避免重疊成實線');
+    }
+    if (dimensions.compact) {
+      for (const left of [true, false]) {
+        for (const top of [true, false]) {
+          assert.ok(settled.some(([x, y]) => (x < app.box.width / 2) === left && (y < app.box.height / 2) === top));
+        }
+      }
+    }
+    app.pointer('pointerdown', dimensions.compact ? 'touch' : 'mouse');
+    assert.equal(app.pending(), 1);
+    settle(app);
+    assert.deepEqual(app.snapshot(), settled);
+    app.build(0);
+    assert.equal(app.sprites.length, 0);
+    assert.equal(app.ink(), 0);
+    app.build(1);
+    assert.deepEqual(app.snapshot(), name);
+  }
+  const fallback = boot();
+  const name = fallback.snapshot();
+  assert.ok(!fallback.panel.dataset.farewellReady);
+  fallback.build(2);
+  assert.deepEqual(fallback.snapshot(), name);
+  assert.equal(fallback.ink(), 0);
+});
+
+console.log(`\n游標粒子生命週期：${passed}/12 組通過。`);
 console.log('範圍：真實腳本的組裝繪製、靜態／短互動、排程、字寬設定與生命週期。實際字型外觀與觸控於瀏覽器驗收。');

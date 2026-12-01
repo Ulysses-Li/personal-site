@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.8.0',
+  version: '2.9.0',
   updatedAt: '2026-12-01',
-  summary: '招呼與謝幕以詞組預覽後確認，署名用疏排的大箭頭呈現。'
+  summary: '署名箭頭散開並沿著鋼筆墨跡接力排成謝謝觀看，延長謝幕閱讀時間。'
 };
