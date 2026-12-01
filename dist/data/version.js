@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.1.1',
+  version: '2.2.0',
   updatedAt: '2026-12-01',
-  summary: '首頁個人頭像恢復原圖色彩。'
+  summary: '首頁整合進站準備、多游標組裝與個人粒子文字，支援手機互動、播放控制及減少動態偏好。'
 };

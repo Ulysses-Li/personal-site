@@ -33,6 +33,7 @@ jobs:
         run: |
           node scripts/check-site-shell.mjs
           node scripts/check-workbench.mjs
+          node scripts/check-particles.mjs
           node scripts/check-library.mjs
           node scripts/check-brand-icons.mjs
           node scripts/check-fanuc.mjs

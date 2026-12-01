@@ -16,7 +16,7 @@ const css = await readFile(new URL('workbench/styles.css', dist), 'utf8');
 const required = [
   'data/site.js', 'data/header.js', 'data/footer.js', 'data/version.js',
   'content.js', 'components/shared.js', 'components/workbench-shell.js',
-  'workbench/content.js', 'workbench/motion.js'
+  'workbench/content.js', 'workbench/motion.js', 'workbench/particles.js'
 ];
 const source = new Map(await Promise.all(required.map(async path => [path, await readFile(new URL(path, dist), 'utf8')])));
 function localFile(reference) {
@@ -54,7 +54,7 @@ function boot({ href = 'https://example.invalid/index.html', content = false, mu
   });
   context.window = context;
   for (const path of required) {
-    if (path === 'workbench/motion.js' || (path === 'workbench/content.js' && !content)) continue;
+    if (['workbench/motion.js', 'workbench/particles.js'].includes(path) || (path === 'workbench/content.js' && !content)) continue;
     if (path === 'components/workbench-shell.js') mutate?.(context);
     document.currentScript = { src: new URL(path, new URL('./', location.href)).href };
     vm.runInContext(source.get(path), context, { filename: path, timeout: 1000 });
@@ -282,10 +282,10 @@ await check('真實外框初始化將舊深鏈導向同站 library 並保留 has
   }
 });
 
-await check('正式版 2.1.1／日期／CHANGELOG 與三份資料快取版號一致', async () => {
+await check('正式版／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.1.1');
+  assert.equal(version.version, '2.2.0');
   assert.equal(version.updatedAt, '2026-12-01');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');
@@ -298,6 +298,13 @@ await check('正式版 2.1.1／日期／CHANGELOG 與三份資料快取版號一
 
 await check('動畫控制保留可讀靜態起點、輔助標籤與播放期間樣式契約', () => {
   const document = parse(html);
+  const arrival = document.querySelector('#arrival-dialog');
+  assert.equal(arrival.tagName, 'dialog');
+  assert.equal(arrival.getAttribute('open'), null);
+  assert.equal(arrival.getAttribute('aria-labelledby'), 'arrival-title');
+  assert.ok(arrival.contains(document.querySelector('#arrival-title')));
+  assert.notEqual(arrival.querySelector('#arrival-start').getAttribute('autofocus'), null);
+  for (const id of ['arrival-start', 'arrival-skip']) assert.equal(arrival.querySelector('#' + id).getAttribute('type'), 'button');
   const dock = document.querySelector('.motion-dock');
   assert.equal(dock.getAttribute('hidden'), '');
   assert.ok(dock.getAttribute('aria-label'));
@@ -307,6 +314,12 @@ await check('動畫控制保留可讀靜態起點、輔助標籤與播放期間�
     assert.ok(button.getAttribute('aria-label') || button.getAttribute('title') || button.textContent.trim());
   }
   assert.equal(document.querySelector('.cursor-stage').getAttribute('aria-hidden'), 'true');
+  assert.equal(document.querySelector('#identity-particles').getAttribute('aria-hidden'), 'true');
+  for (const id of ['particle-toggle', 'particle-next']) {
+    const button = document.querySelector('#' + id);
+    assert.equal(button.getAttribute('type'), 'button');
+    assert.ok(button.getAttribute('aria-label'));
+  }
   assert.equal(document.querySelector('.progress-track').getAttribute('role'), 'progressbar');
   assert.ok(document.querySelector('noscript')?.textContent.trim());
   assert.match(css, /html\.assembly-playing\s*\{[^}]*scroll-behavior:\s*auto/s);

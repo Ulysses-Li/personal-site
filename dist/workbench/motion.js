@@ -1,7 +1,7 @@
 /*
  * 多游標組裝演示｜原生 DOM + requestAnimationFrame，不呼叫 AI 或外部服務。
- * 01 設定與節點  02 游標／選框  03 時間軸  04 播放狀態  05 控制與無障礙。
- * 初始內容完整可讀；只有按「組裝」才開始演出，Escape 隨時結束。
+ * 01 設定與節點  02 游標／選框  03 時間軸  04 播放狀態  05 進站與操作。
+ * 首次進站先顯示準備畫面，組裝由訪客啟動；Escape 可跳過或結束。
  */
 (() => {
   'use strict';
@@ -32,6 +32,7 @@
   const progress = document.querySelector('#motion-progress');
   const progressbar = document.querySelector('.progress-track');
   const count = document.querySelector('#layer-count');
+  const arrival = document.querySelector('#arrival-dialog');
   let agents = [], tasks = [], totalTime = 0, elapsed = 0, previousTime = 0;
   let state = 'ready', speed = 1, follow = true, raf = 0, lastPercent = -1;
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
@@ -163,7 +164,7 @@
 
   // 04｜單一虛擬時鐘：暫停會取消 RAF，不留下游標漂移或長時間空迴圈。
   function start() {
-    if (media.matches) return;
+    if (media.matches || arrival?.open) return;
     cancelAnimationFrame(raf);
     createAgents();
     plan();
@@ -217,7 +218,60 @@
   }
   function setFollow(value) { follow = value; followButton.setAttribute('aria-pressed', String(follow)); }
 
-  // 05｜可見按鈕及鍵盤。正在輸入、快捷鍵組合與按鍵重複不攔截。
+  // 05｜首次進站。原生 dialog 負責焦點與背景互動，分享錨點直接顯示內容。
+  function setUpArrival() {
+    const isHome = () => !location.hash || location.hash === '#home';
+    if (typeof arrival?.showModal !== 'function' || media.matches || !isHome()) return;
+
+    const storageKey = 'cwli-arrival-seen-v1';
+    try { if (sessionStorage.getItem(storageKey) === '1') return; }
+    catch { /* 瀏覽器限制工作階段儲存時，仍可操作準備畫面。 */ }
+
+    const begin = arrival.querySelector('#arrival-start');
+    const enter = arrival.querySelector('#arrival-skip');
+    if (!begin || !enter) return;
+
+    // 與 arrival.css 的退場時間一致。跳過時取消等待，立即恢復首頁。
+    let departureTimer = 0;
+    function leave({ assemble = false, focus = true } = {}) {
+      if (!arrival.open) return;
+      clearTimeout(departureTimer);
+      arrival.close();
+      arrival.classList.remove('is-departing');
+      try { sessionStorage.setItem(storageKey, '1'); }
+      catch { /* 儲存失敗時，這次仍可繼續閱讀。 */ }
+      if (assemble && !media.matches) {
+        start();
+        if (document.hidden) pause();
+      } else if (focus) {
+        document.querySelector('#main').focus({ preventScroll: true });
+      }
+    }
+
+    begin.addEventListener('click', () => {
+      if (arrival.classList.contains('is-departing')) return;
+      arrival.classList.add('is-departing');
+      departureTimer = setTimeout(() => leave({ assemble: true }), 360);
+    });
+    enter.addEventListener('click', () => leave());
+    document.addEventListener('keydown', event => {
+      if (!arrival.open || event.code !== 'Space' || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('button')) return;
+      event.preventDefault();
+      if (!event.repeat) begin.click();
+    });
+    arrival.addEventListener('cancel', event => {
+      event.preventDefault();
+      leave();
+    });
+    window.addEventListener('hashchange', () => { if (!isHome()) leave({ focus: false }); });
+    media.addEventListener('change', () => { if (media.matches) leave(); });
+    // 減少動態設定或舊瀏覽器的限制不應阻止首頁閱讀。
+    try { arrival.showModal(); }
+    catch { return; /* 例如未啟用的文件，仍保留原本首頁。 */ }
+    begin.focus({ preventScroll: true });
+  }
+
+  // 可見按鈕及鍵盤。正在輸入、快捷鍵組合與按鍵重複不攔截。
   play.addEventListener('click', togglePlay);
   document.querySelectorAll('[data-action="play"]').forEach(button => button.addEventListener('click', start));
   document.querySelector('#motion-replay').addEventListener('click', start);
@@ -225,7 +279,7 @@
   followButton.addEventListener('click', () => setFollow(!follow));
   speedButton.addEventListener('click', () => { const options = [1, 2, .5]; setSpeed(options[(options.indexOf(speed) + 1) % options.length]); });
   document.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    if (arrival?.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
     if (event.code === 'Space') {
       // 焦點在按鈕／連結時，保留瀏覽器原生 Space 啟動，避免觸發兩次。
       if (event.target.closest('button,a')) return;
@@ -250,4 +304,5 @@
   dock.hidden = media.matches;
   count.textContent = `${layers.length} layers`;
   updateControls();
+  setUpArrival();
 })();

@@ -1,16 +1,20 @@
 # 工程工作台與多游標組裝維護
 
-更新：2026-12-01，正式版 2.1.0。原獨立概念版已升為 `dist/index.html` 正式首頁；日常修改使用 `dist/workbench/`。新增的深色知識庫、履歷及作品閱讀頁見 [閱讀頁維護說明](library-pages.md)。原 `dist/experiments/assembly/` 保留作設計過程參考，修改該目錄不會更新正式首頁。
+更新：2026-12-01，版次 2.2.0。正式首頁為 `dist/index.html`，日常修改使用 `dist/workbench/`。深色知識庫、履歷及作品閱讀頁見 [閱讀頁維護說明](library-pages.md)。原 `dist/experiments/assembly/` 保留作設計過程參考。
 
 本機瀏覽器與資料回歸見 [QA.md](../QA.md)；工作台結構檢查執行 `node scripts/check-workbench.mjs`，閱讀頁檢查執行 `node scripts/check-library.mjs`。2.1.0 本機 QA 已完成。發布沿用 `lab.cwli.dev` 的 GitHub Pages 流程，部署結果以 GitHub Actions 對應提交及發布後核對為準，本文件不以本機結果宣稱線上成功。
 
-本輪 2.1.0 發布核對紀錄使用 `.preview/library-v2.1-release.json`；`.preview/workbench-v2-release.json` 保留為 2.0 的歷史紀錄，不能作為 2.1.0 已發布的證據。
+2.2.0 的部署終態及線上檔案核對保存於 `.preview/motion-v2.2-release.json`。先前 `.preview/library-v2.1-release.json` 與 `.preview/workbench-v2-release.json` 作為各版歷史紀錄。
 
 ## 使用與入口
 
 在專案根目錄執行 `node scripts/preview.mjs`，開啟 <http://127.0.0.1:5503/>。新版知識庫、作品列表與履歷分別在 `/library.html#notes`、`/library.html#work`、`/library.html#resume`。原版在 <http://127.0.0.1:5503/classic.html#home>；獨立設計預覽仍在 `/experiments/assembly/index.html`。
 
-預設直接顯示完整內容。按「看它組裝起來」或控制列「組裝」才開始演出；控制列提供暫停／繼續、跟隨、速度、完成及重播。Space播放／暫停、R重播、A切換跟隨，1／2／3分別為1／2／0.5倍，Escape直接完成。焦點在按鈕時保留原生鍵盤操作，輸入欄位及組合快捷鍵不攔截。
+首次開啟根網址或 `#home` 會顯示進站準備畫面。點「開始組裝」或按空白鍵，彩色游標收束後接續既有組裝演出。點「直接進入」或按 Escape 隨即顯示首頁。同一分頁已進入後，重新整理會顯示完整頁面。分享網址、減少動態模式及停用 JavaScript 時直接顯示內容。
+
+進入後可按「看它組裝起來」或控制列「組裝」。控制列提供暫停、繼續、跟隨、速度、完成及重播。Space 播放／暫停、R 重播、A 切換跟隨，1／2／3 分別為 1／2／0.5 倍，Escape 直接完成。焦點在按鈕時保留原生鍵盤操作。
+
+聯絡區的粒子面板可直接用 `index.html#contact` 預覽。移動游標或輕點畫布會推開粒子，再聚回文字。兩個按鈕可暫停／播放及切換構圖。文字、取樣密度與顏色在 `particles.js` 頂部調整，第一份文字共用 `data/site.js` 的姓名。離屏、背景與整頁組裝期間停止排程，減少動態偏好下先顯示靜態構圖。
 
 ## 正式版檔案
 
@@ -19,13 +23,16 @@
 | `dist/index.html` | 介紹、作品、工具、技術與聯絡的語意結構、固定文案、圖片及靜態後備內容 |
 | `dist/library.html` | 知識、作品、履歷及詳情四個閱讀區塊，搜尋與列印入口、無 JavaScript 後備提示 |
 | `dist/workbench/styles.css` | 深色工作台、輪廓大字、手機排版、游標與選框外觀 |
+| `dist/workbench/arrival.css` | 首頁準備畫面、游標待命與退場動態 |
 | `dist/workbench/content.js` | 共用個人資料、案例摘要、工具連結及手機導覽綁定 |
-| `dist/workbench/motion.js` | 多游標、圖層排程、虛擬時鐘、播放控制、跟隨及動態偏好 |
+| `dist/workbench/motion.js` | 進站狀態、多游標、圖層排程、播放控制、跟隨及動態偏好 |
+| `dist/workbench/particles.js` | 個人粒子文字、彈簧運動、手機互動與可見狀態排程 |
+| `scripts/check-particles.mjs` | 執行真實粒子程式，核對暫停、減少動態、離屏／背景及 resize 生命週期 |
 | `dist/workbench/library.js` | 共用資料的搜尋、分類、清單與全文輸出，閱讀路由、返回狀態、手機選單及列印綁定 |
 | `dist/workbench/library.css` | 深色閱讀頁、手機單欄、詳情與履歷排版，以及獨立的白底黑字列印規則 |
 | `dist/components/workbench-shell.js` | 首頁與閱讀頁共用頁首頁尾、導覽選取、版次 metadata 及舊分享網址轉址；選單事件由各頁內容程式管理 |
 | `dist/data/site.js` | 首頁、閱讀頁與經典版共用姓名、職稱、簡介及聯絡方式 |
-| `dist/data/header.js`、`footer.js`、`version.js` | 新版導覽、頁尾與 2.1.0 版次；經典版仍使用其凍結頁首與版次 |
+| `dist/data/header.js`、`footer.js`、`version.js` | 新版導覽、頁尾與正式版次 |
 | `dist/content.js` | 首頁、閱讀頁與經典版共用作品、工具、技術索引及履歷內容 |
 | `scripts/check-library.mjs` | 用 Node 內建 VM 與記憶體 DOM 執行真實閱讀頁腳本，核對搜尋、路由、事件、返回、安全輸出與本機連結 |
 

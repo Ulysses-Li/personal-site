@@ -1,0 +1,515 @@
+/* 01｜進站準備：獨立原生對話框，未由 JavaScript 開啟時不佔版面。 */
+
+html:has(.arrival-dialog[open]) {
+  overflow: hidden;
+}
+
+.arrival-dialog {
+  --arrival-bg: #080b10;
+  --arrival-ink: #f1f5fa;
+  --arrival-muted: #a0acbc;
+  --arrival-line: #253747;
+  --arrival-cyan: #7ddfff;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--arrival-ink);
+  background: radial-gradient(ellipse at 50% 42%, #12364a3d 0, transparent 56%), var(--arrival-bg);
+  font-family: var(--body, 'Segoe UI', 'Microsoft JhengHei', sans-serif);
+  -webkit-overflow-scrolling: touch;
+}
+
+.arrival-dialog:not([open]) {
+  display: none;
+}
+
+.arrival-dialog[open] {
+  display: grid;
+}
+
+.arrival-dialog::backdrop {
+  background: var(--arrival-bg);
+}
+
+.arrival-dialog .arrival-shell {
+  width: min(100%, 760px);
+  margin: auto;
+  text-align: center;
+}
+
+/* 02｜準線與軌道：工程繪圖的秩序，避免把準備畫面做成假載入進度。 */
+
+.arrival-dialog .arrival-overline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #b7c6d6;
+  font-family: var(--mono, Consolas, monospace);
+  font-size: 12px;
+  letter-spacing: .18em;
+  line-height: 1.6;
+}
+
+.arrival-dialog .arrival-ready-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #98e8b0;
+  box-shadow: 0 0 12px #98e8b02e;
+}
+
+.arrival-dialog .arrival-visual {
+  position: relative;
+  width: min(100%, 650px);
+  height: 290px;
+  margin: 20px auto 12px;
+  isolation: isolate;
+}
+
+.arrival-dialog .arrival-drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--arrival-line);
+  pointer-events: none;
+  transition: opacity 280ms ease, transform 340ms ease;
+}
+
+.arrival-dialog .arrival-drawing .arrival-axis {
+  stroke: #45617b;
+  stroke-dasharray: 3 8;
+  opacity: .5;
+}
+
+.arrival-dialog .arrival-drawing .arrival-orbit {
+  stroke: #426078;
+  opacity: .48;
+}
+
+.arrival-dialog .arrival-drawing .arrival-corner {
+  stroke: #81bdd2;
+  opacity: .65;
+}
+
+/* 03｜中央標誌：沿用正式 I3，不製作另一份幾何或圖片。 */
+
+.arrival-dialog .arrival-brand {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  transform: translate(-50%, -50%);
+  transition: opacity 240ms ease, transform 340ms ease;
+}
+
+.arrival-dialog .arrival-brand img {
+  width: 138px;
+  height: 138px;
+  border: 1px solid #4e78913b;
+  border-radius: 24px;
+  box-shadow: 0 0 0 10px #080b1099, 0 18px 50px #00000040;
+}
+
+/* 04｜六個待命游標：個別色彩、緩慢小幅漂移，退場位置由外層統一控制。 */
+
+.arrival-dialog .arrival-cursor {
+  position: absolute;
+  top: var(--cursor-y);
+  left: var(--cursor-x);
+  z-index: 1;
+  color: var(--cursor-color);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: top 320ms cubic-bezier(.55, 0, .8, .5), left 320ms cubic-bezier(.55, 0, .8, .5), opacity 240ms ease, transform 320ms ease;
+}
+
+.arrival-dialog .arrival-cursor-motion {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  animation: arrival-cursor-idle 5.8s ease-in-out infinite;
+  animation-delay: var(--cursor-delay);
+}
+
+.arrival-dialog .arrival-cursor svg {
+  flex: 0 0 auto;
+  width: 25px;
+  height: 30px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px #0007);
+}
+
+.arrival-dialog .arrival-cursor-label {
+  margin-top: 23px;
+  border: 1px solid currentColor;
+  border-radius: 4px 9px 9px;
+  padding: 3px 7px;
+  color: var(--cursor-color);
+  background: #101822;
+  font-family: var(--mono, Consolas, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.arrival-dialog .arrival-cursor-cnc {
+  --cursor-color: #7ddfff;
+  --cursor-x: 21%;
+  --cursor-y: 25%;
+  --cursor-delay: -1.2s;
+}
+
+.arrival-dialog .arrival-cursor-web {
+  --cursor-color: #b6a0ff;
+  --cursor-x: 78%;
+  --cursor-y: 23%;
+  --cursor-delay: -3.7s;
+}
+
+.arrival-dialog .arrival-cursor-tools {
+  --cursor-color: #d3f690;
+  --cursor-x: 87%;
+  --cursor-y: 57%;
+  --cursor-delay: -2.1s;
+}
+
+.arrival-dialog .arrival-cursor-notes {
+  --cursor-color: #ffa4c8;
+  --cursor-x: 73%;
+  --cursor-y: 80%;
+  --cursor-delay: -.5s;
+}
+
+.arrival-dialog .arrival-cursor-build {
+  --cursor-color: #ffbd89;
+  --cursor-x: 28%;
+  --cursor-y: 81%;
+  --cursor-delay: -4.6s;
+}
+
+.arrival-dialog .arrival-cursor-ideas {
+  --cursor-color: #80e8ca;
+  --cursor-x: 10%;
+  --cursor-y: 57%;
+  --cursor-delay: -2.8s;
+}
+
+@keyframes arrival-cursor-idle {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate(5px, -7px) rotate(2deg);
+  }
+}
+
+/* 05｜開始與略過：文案清楚可讀，鍵盤與觸控都能直接操作。 */
+
+.arrival-dialog .arrival-title {
+  margin: 0;
+  font-size: clamp(28px, 4.8vw, 42px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.arrival-dialog .arrival-description {
+  margin: 14px 0 0;
+  color: var(--arrival-muted);
+  font-size: 16px;
+  line-height: 1.8;
+  text-wrap: balance;
+}
+
+.arrival-dialog .arrival-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.arrival-dialog .arrival-button {
+  display: inline-flex;
+  min-width: 144px;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #426078;
+  border-radius: 12px;
+  padding: 11px 22px;
+  color: #d6e2ec;
+  background: #101923;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.arrival-dialog .arrival-button-primary {
+  border-color: var(--arrival-cyan);
+  color: #062334;
+  background: var(--arrival-cyan);
+}
+
+.arrival-dialog .arrival-button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.arrival-dialog .arrival-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+}
+
+.arrival-dialog .arrival-keyboard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 21px;
+  color: #8798aa;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.arrival-dialog .arrival-keyboard kbd {
+  min-width: 29px;
+  border: 1px solid #334557;
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: #c3d1df;
+  background: #101822;
+  font-family: var(--mono, Consolas, monospace);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.arrival-dialog .arrival-key-separator {
+  margin-inline: 6px;
+  color: #4f657a;
+}
+
+/* 06｜離場：JavaScript 在 dialog 加上 is-departing，360ms 內向中央收束。 */
+
+.arrival-dialog .arrival-copy,
+.arrival-dialog .arrival-overline {
+  transition: opacity 220ms ease, transform 320ms ease;
+}
+
+.arrival-dialog.is-departing .arrival-cursor {
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.25);
+}
+
+.arrival-dialog.is-departing .arrival-cursor-motion {
+  animation-play-state: paused;
+}
+
+.arrival-dialog.is-departing .arrival-drawing {
+  opacity: 0;
+  transform: scale(.88);
+}
+
+.arrival-dialog.is-departing .arrival-brand {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.9);
+}
+
+.arrival-dialog.is-departing .arrival-copy,
+.arrival-dialog.is-departing .arrival-overline {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* 07｜窄螢幕與短視窗：保留四個游標，按鈕維持至少 44px。 */
+
+@media (max-width: 760px) {
+  .arrival-dialog {
+    padding-right: max(20px, env(safe-area-inset-right));
+    padding-left: max(20px, env(safe-area-inset-left));
+  }
+
+  .arrival-dialog .arrival-visual {
+    height: 250px;
+    margin-top: 14px;
+  }
+
+  .arrival-dialog .arrival-brand img {
+    width: 116px;
+    height: 116px;
+    border-radius: 21px;
+  }
+
+  .arrival-dialog .arrival-cursor-build,
+  .arrival-dialog .arrival-cursor-ideas {
+    display: none;
+  }
+
+  .arrival-dialog .arrival-cursor-cnc {
+    --cursor-x: 15%;
+    --cursor-y: 25%;
+  }
+
+  .arrival-dialog .arrival-cursor-web {
+    --cursor-x: 80%;
+    --cursor-y: 20%;
+  }
+
+  .arrival-dialog .arrival-cursor-tools {
+    --cursor-x: 82%;
+    --cursor-y: 75%;
+  }
+
+  .arrival-dialog .arrival-cursor-notes {
+    --cursor-x: 17%;
+    --cursor-y: 78%;
+  }
+
+  .arrival-dialog .arrival-description {
+    max-width: 28em;
+    margin-inline: auto;
+  }
+
+  .arrival-dialog .arrival-keyboard {
+    margin-top: 17px;
+  }
+}
+
+@media (max-width: 380px) {
+  .arrival-dialog .arrival-visual {
+    height: 220px;
+  }
+
+  .arrival-dialog .arrival-brand img {
+    width: 100px;
+    height: 100px;
+    border-radius: 18px;
+  }
+
+  .arrival-dialog .arrival-cursor-label {
+    padding: 3px 5px;
+    font-size: 9px;
+  }
+
+  .arrival-dialog .arrival-actions {
+    gap: 10px;
+  }
+
+  .arrival-dialog .arrival-button {
+    min-width: 0;
+    flex: 1 1 0;
+    padding-inline: 12px;
+  }
+}
+
+@media (max-height: 620px) {
+  .arrival-dialog {
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
+  .arrival-dialog .arrival-visual {
+    height: 180px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+  }
+
+  .arrival-dialog .arrival-brand img {
+    width: 90px;
+    height: 90px;
+    border-radius: 17px;
+  }
+
+  .arrival-dialog .arrival-brand {
+    gap: 7px;
+  }
+
+  .arrival-dialog .arrival-title {
+    font-size: 28px;
+  }
+
+  .arrival-dialog .arrival-description {
+    margin-top: 8px;
+  }
+
+  .arrival-dialog .arrival-actions {
+    margin-top: 18px;
+  }
+
+  .arrival-dialog .arrival-keyboard {
+    margin-top: 12px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrival-dialog .arrival-button:hover {
+    border-color: #7ddfff;
+    background: #192a38;
+  }
+
+  .arrival-dialog .arrival-button-primary:hover {
+    border-color: #b7efff;
+    background: #b7efff;
+  }
+}
+
+/* 08｜減少動態與列印：停用漂移及退場位移，不把準備畫面印進內容。 */
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival-dialog *,
+  .arrival-dialog *::before,
+  .arrival-dialog *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .arrival-dialog.is-departing .arrival-cursor {
+    top: var(--cursor-y);
+    left: var(--cursor-x);
+    transform: translate(-50%, -50%);
+  }
+
+  .arrival-dialog.is-departing .arrival-drawing,
+  .arrival-dialog.is-departing .arrival-copy,
+  .arrival-dialog.is-departing .arrival-overline {
+    transform: none;
+  }
+
+  .arrival-dialog.is-departing .arrival-brand {
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media print {
+  .arrival-dialog,
+  .arrival-dialog[open],
+  .arrival-dialog::backdrop {
+    display: none !important;
+  }
+}

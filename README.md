@@ -2,7 +2,9 @@
 
 這是放在你電腦裡的完整網站專案，位置是 `C:\Users\Louis\Desktop\CWLI\personal-site`。本站作為個人介紹、作品集、面試履歷與長期技術索引，原 `C:\Users\Louis\Desktop\links` 保留。
 
-本輪版次為 **2.1.0（2026-12-01）**：工作台首頁與 `dist/library.html` 的技術知識庫、個人履歷、作品列表和詳情，統一為深色風格並提供手機排版。知識搜尋、分類與履歷列印仍保留；列印採白底黑字。藍版 `dist/classic.html` 繼續保留作備份。本機功能與手機排版已核對，尚未實際輸出 PDF。正式網址沿用 `lab.cwli.dev`；本輪發布結果以 GitHub Actions 的對應提交及 `.preview/library-v2.1-release.json` 的實際線上比對為準。
+目前版次為 **2.2.0（2026-12-01）**，首頁整合進站準備、多游標組裝與可互動的個人粒子文字。手機可輕點推開粒子，並以按鈕暫停或切換構圖。維護位置與設定見 [動畫維護說明](docs/assembly-concept.md)。本輪發布結果以 GitHub Actions 的對應提交及 `.preview/motion-v2.2-release.json` 的線上比對為準。
+
+2.1.0 已將工作台首頁與 `dist/library.html` 的技術知識庫、個人履歷、作品列表和詳情統一為深色風格，並提供手機排版。知識搜尋、分類與履歷列印仍保留，列印採白底黑字。藍版在 `dist/classic.html`。本機功能與手機排版已核對，尚未實際輸出 PDF。正式網址沿用 `lab.cwli.dev`。
 
 I3「切角精修」保留三層幾何，底色與負形改為 `#101214`，白／青原色不變。原稿為 `dist/assets/brand/louis-li-mark.svg`，正式輸出採 `louis-li-i3-dark.*`；原藍版 `louis-li-i3.*` 及 `louis-li-i3-blue-original.svg` 均保留。詳見 [品牌圖示說明](docs/brand-logo.md)。
 
