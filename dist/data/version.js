@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.10.0',
+  version: '2.10.1',
   updatedAt: '2026-12-01',
-  summary: '鋼筆獨自寫開場與謝幕，滑鼠箭頭在兩段書寫之間排名字和散場。'
+  summary: '首頁「羽球開打」換成清楚可辨的羽球圖示。'
 };
