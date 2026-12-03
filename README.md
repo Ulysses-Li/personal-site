@@ -2,7 +2,7 @@
 
 這是放在你電腦裡的完整網站專案，位置是 `C:\Users\Louis\Desktop\CWLI\personal-site`。本站作為個人介紹、作品集、面試履歷與長期技術索引，原 `C:\Users\Louis\Desktop\links` 保留。
 
-目前版次為 **2.11.7（2026-12-03）**。履歷已加入目前任職、二專學歷與三張證照，集中於 `dist/content.js` 的 `resume` 欄位維護。發布結果以 GitHub Actions 的對應提交為準。
+目前版次為 **2.12.0（2026-12-03）**。履歷重整加工背景、2023 年 9 月起的現職職責、代表工程與內部系統作品，以及技術分類。資料集中於 `dist/content.js` 的 `resume` 與 `projects` 欄位維護，已完成本機響應式與兩頁 A4 PDF 驗證。發布結果以 GitHub Actions 的對應提交為準。
 
 2.1.0 已將工作台首頁與 `dist/library.html` 的技術知識庫、個人履歷、作品列表和詳情統一為深色風格，並提供手機排版。知識搜尋、分類與履歷列印仍保留，列印採白底黑字。藍版在 `dist/classic.html`。本機功能與手機排版已核對，尚未實際輸出 PDF。正式網址沿用 `lab.cwli.dev`。
 

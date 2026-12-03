@@ -235,9 +235,12 @@ await check('正式 HTML 載入本機 defer 依賴，閱讀頁與可存取節點
   assertView(env, 'notes');
 });
 
-await check('實際 8 筆筆記、5 筆作品與 profile 共用引用保持', () => {
+await check('實際 8 筆筆記、9 筆作品與 profile 共用引用保持', () => {
   const env = boot(), data = env.context.SITE_CONTENT;
-  assert.equal(data.knowledge.length, 8); assert.equal(data.projects.length, 5);
+  assert.equal(data.knowledge.length, 8); assert.equal(data.projects.length, 9);
+  for (const id of ['support-center', 'engineering-notebook', 'personal-website', 'study', 'cnc-tools', 'workhub', 'nc-helix-drill', 'thread-insert-selector', 'business-card-recognition']) {
+    assert.ok(data.projects.some(project => project.id === id), `保留作品 ${id}`);
+  }
   assert.equal(data.profile, env.context.SITE_SETTINGS.profile);
   assert.deepEqual(ids(env.app.filterNotes()), ['cnc-problem-record', 'cam-review-checklist', 'chamfer-deburr-selection', 'thread-milling-application', 'workflow-to-web-tool', 'web-data-maintenance', 'technical-translation-review', 'ai-document-to-action']);
   const notesHTML = env.app.renderNotes();
@@ -310,7 +313,27 @@ await check('路由切換四個 section、導覽 aria 與完整筆記／作品�
   const env = boot();
   show(env, '#work'); assertView(env, 'work');
   show(env, '#resume'); assertView(env, 'resume');
-  assert.ok($(env, 'resume-content').textContent.includes(env.context.SITE_SETTINGS.profile.name));
+  const resume = $(env, 'resume-content');
+  const data = env.context.SITE_CONTENT;
+  assert.ok(resume.textContent.includes(env.context.SITE_SETTINGS.profile.name));
+  assert.ok(resume.textContent.includes(data.resume.employment.period));
+  for (const responsibility of data.resume.employment.responsibilities) assert.ok(resume.textContent.includes(responsibility));
+  assert.ok(resume.textContent.includes(data.resume.background));
+  assert.ok(resume.textContent.includes(data.resume.aiSummary));
+  assert.deepEqual(Array.from(resume.querySelectorAll('.resume-project a'), anchor => anchor.dataset.project), Array.from(data.resume.projectOrder));
+  for (const group of data.resume.skillGroups) {
+    assert.ok(resume.textContent.includes(group.title));
+    for (const item of group.items) assert.ok(resume.textContent.includes(item));
+  }
+  for (const project of data.projects) assert.ok(resume.textContent.includes(project.title), `履歷保留 ${project.id}`);
+  assert.ok(!resume.textContent.includes('資料待補'));
+  for (const gap of data.resume.gaps) assert.ok(!resume.textContent.includes(gap));
+  for (const field of ['projectOrder', 'skillGroups', 'aiSummary', 'background']) delete data.resume[field];
+  delete data.resume.employment.period;
+  delete data.resume.employment.responsibilities;
+  assert.doesNotThrow(() => env.app.renderResume(), '舊版履歷資料仍可輸出');
+  assert.ok(resume.textContent.includes(data.resume.skills[0]));
+  assert.equal(resume.querySelectorAll('.resume-project').length, data.projects.length);
   show(env, '#notes/cnc-problem-record'); assertView(env, 'detail', 'notes');
   const note = env.context.SITE_CONTENT.knowledge[0];
   for (const part of note.sections) assert.ok($(env, 'detail-content').textContent.includes(part.body));
@@ -394,6 +417,14 @@ await check('正式詳情 render 跳脫文字，不把惡意文字或 URL 當成
     const markup = env.app.renderDetail('project', project);
     assert.equal(typeof markup, 'string'); assertNoUnsafeHTML(markup);
   }
+  data.resume.aiSummary = payload;
+  data.resume.background = payload;
+  data.resume.employment.period = payload;
+  data.resume.employment.responsibilities = [payload];
+  data.resume.skillGroups = [{ title: payload, items: [payload] }];
+  const resumeHTML = env.app.renderResume();
+  assertNoUnsafeHTML(resumeHTML);
+  assert.ok($(env, 'resume-content').textContent.includes(payload));
 });
 
 await check('根目錄、部署子目錄與 file 開檔的首頁／工具／作品路徑正確', async () => {

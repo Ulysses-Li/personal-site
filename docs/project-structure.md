@@ -76,7 +76,7 @@ dist/
 
 知識搜尋由 `workbench/library.js` 對標題、分類、介紹、標籤與全文執行 NFKC、大小寫及多詞 AND 篩選，再與分類取交集。`#notes?q=…&category=…` 保存列表條件；輸入時使用 `replaceState`，開詳情才新增 hash 歷史。文章返回與瀏覽器返回／前進會恢復條件、捲動及可見的原入口焦點；從主導覽重新進入清單則依該網址顯示條件。這些狀態不寫入另一份 localStorage 資料。
 
-履歷在初始化時已填入，列印前再同步資料。`library.css` 的 print 規則僅顯示履歷，採白底黑字並隱藏導覽與操作；螢幕維持深色。列印規則驗證與實際輸出 PDF 分開記錄，未提供的年資、經歷與成果繼續呈現待補。
+履歷在初始化時已填入，列印前再同步資料。`library.css` 的 print 規則僅顯示履歷，採白底黑字並隱藏導覽與操作；螢幕維持深色。履歷資料以 `resume.employment`、`background`、`projectOrder` 與 `skillGroups` 分欄維護，作品內容仍共用 `projects`。未確認的年資、經歷及分工整理於審稿回覆，公開履歷不顯示內部待補清單。實際列印結果見 `QA.md`。
 
 導覽的 `visible:false` 只隱藏入口，不刪除既有內容或相容網址。新增新版段落時需同步新增正式HTML的id；新增原版功能頁時需調整classic及app，不能只加一個選單項目。
 

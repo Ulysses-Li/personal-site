@@ -162,7 +162,7 @@ await check('保留八個語意段落，署名圖層在組裝前隱藏', () => {
 await check('保留共用 profile／原作品工具資料及新頁面的真實綁定 ID', () => {
   const { context, document } = boot();
   assert.equal(context.SITE_CONTENT.profile, context.SITE_SETTINGS.profile);
-  assert.equal(context.SITE_CONTENT.projects.length, 5);
+  assert.equal(context.SITE_CONTENT.projects.length, 9);
   assert.equal(context.SITE_CONTENT.tools.length, 3);
   assert.equal(context.SITE_CONTENT.knowledge.length, 8);
   for (const node of document.querySelectorAll('[data-project-summary]')) assert.ok(context.SITE_CONTENT.projects.some(item => item.id === node.dataset.projectSummary));
@@ -304,7 +304,7 @@ await check('真實外框初始化將舊深鏈導向同站 library 並保留 has
 await check('正式版／日期／CHANGELOG 與三份資料快取版號一致', async () => {
   const { context, document } = boot();
   const version = context.SITE_VERSION;
-  assert.equal(version.version, '2.11.7');
+  assert.equal(version.version, '2.12.0');
   assert.equal(version.updatedAt, '2026-12-03');
   assert.equal(version.schemaVersion, 1);
   const changelog = await readFile(new URL('CHANGELOG.md', root), 'utf8');

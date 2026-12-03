@@ -128,7 +128,7 @@ window.SITE_CONTENT = {
       role: '需求主導、加工知識整理、操作流程規劃與迭代驗收。將現場條件與原廠確認資訊轉成介面需求，持續檢視選型、加工幾何及手機操作的呈現方式。',
       approach: '以產品分類建立入口，將型錄內容結構化；在 ACE Spot Drill 工作台呈現點鑽與倒角幾何，並以螺紋銑削 V2 工具提供參數設定、雙視圖、中英介面與 NC 程式下載。',
       evidence: '正式入口可查看產品分類、切削資料與 NC 工具；ACE Spot Drill 與螺紋銑削 V2 頁面可查看對應的互動介面。',
-      nextStep: '持續整合產品資料與技術支援流程，補充來源與適用條件，並依實際使用情境整理後續驗證紀錄。',
+      nextStep: '持續整合產品資料與技術支援流程，補充來源與適用條件。AI 知識庫與客服功能仍在規劃與探索階段。',
       tags: ['外銷技術支援', '型錄資料結構化', '切削工作台', 'NC 程式工具', '中英介面']
     },
     {
@@ -151,7 +151,7 @@ window.SITE_CONTENT = {
       id: 'personal-website',
       title: '個人網站',
       category: 'Web 開發',
-      summary: '既有連結頁列出的個人網站與作品入口；在這裡逐步累積能說明問題、做法與結果的案例。',
+      summary: '個人網站與作品入口，集中呈現個人資訊及作品連結。',
       url: 'https://cwli.dev',
       status: '既有入口・案例待補',
       context: '既有頁面將此網址標示為「個人網站與作品入口」。目前僅確認連結資料，尚未檢視該網站內容與功能。',
@@ -164,7 +164,7 @@ window.SITE_CONTENT = {
       id: 'study',
       title: 'Study',
       category: 'Web 開發',
-      summary: '既有連結頁列出的學習平台與筆記工具入口，後續以實際學習情境說明設計與使用方式。',
+      summary: '學習平台與筆記工具入口，用於整理與查找學習內容。',
       url: 'https://study.cwli.dev',
       status: '既有入口・案例待補',
       context: '既有頁面將此網址標示為「學習平台與筆記工具」。目前僅確認這項描述，尚未檢視網站功能。',
@@ -177,7 +177,7 @@ window.SITE_CONTENT = {
       id: 'cnc-tools',
       title: 'CNC Tools',
       category: '刀具應用',
-      summary: '既有連結頁列出的刀具選型與加工計算工具入口，後續以可核對的工程案例說明適用範圍。',
+      summary: '刀具選型與加工計算的工具入口，提供工程資料與工具查找。',
       url: 'https://test.cwli.dev',
       status: '既有入口・案例待補',
       context: '既有頁面將此網址標示為「刀具選型與加工計算工具」。目前尚未檢視計算項目、公式或工具選型邏輯。',
@@ -185,6 +185,62 @@ window.SITE_CONTENT = {
       evidence: '已確認的依據是既有 links 頁中的網址與介紹；公式來源、測試輸入與輸出結果尚未收錄。',
       nextStep: '補上一個可公開的計算或選型案例，附來源、單位、驗證方式與使用限制，再說明工具的價值。',
       tags: ['刀具選型', '加工計算', '工程工具']
+    },
+    {
+      id: 'workhub',
+      title: 'WorkHub 公司考勤系統',
+      category: '內部管理系統',
+      summary: '因應公司考勤與內部管理需求，整合簽到退、個人出勤紀錄、請假與加班申請、團隊休假行事曆，以及管理端班別設定、每日工時與異常審核。',
+      url: 'https://workhub.cwli.dev',
+      status: 'V1.0 已上線',
+      roadmap: 'V2.0 預計於 2027 年推出',
+      context: '將員工出勤、申請與管理端核對需求整理為網頁流程，讓日常考勤紀錄與管理操作集中於同一套系統。',
+      role: '參與公司內部考勤網頁系統開發。',
+      approach: '使用 JavaScript、Bootstrap 與 Firebase 建立員工及管理端介面，以 Firestore 保存業務資料，並透過 Cloud Functions 處理後端邏輯。功能涵蓋申請審核、班別設定、每日工時計算、例外狀況處理與操作紀錄。',
+      evidence: 'V1.0 已上線。本機 V1.0 原始碼包含簽到退、個人紀錄、請假、加班、團隊休假行事曆及管理功能。',
+      nextStep: 'V2.0 預計於 2027 年推出，持續改善使用流程與管理功能。',
+      tags: ['JavaScript', 'Bootstrap', 'Firebase', 'Firestore', '內部工作流程']
+    },
+    {
+      id: 'business-card-recognition',
+      title: '名片辨識工具',
+      category: '資料數位化工具',
+      summary: '透過拍攝或上傳名片圖片進行辨識，將辨識後的資料上傳至個人 Google 雲端，協助名片資訊數位化與整理。',
+      url: '',
+      status: '已有名片辨識與雲端上傳流程',
+      context: '將紙本名片內容轉為可整理的數位資料，減少逐張翻找紙本名片的操作。',
+      approach: '支援拍攝或上傳名片圖片，辨識後將資料上傳至個人 Google 雲端。',
+      evidence: '已確認圖片辨識與辨識資料上傳流程。',
+      nextStep: '',
+      tags: ['名片辨識', '圖片上傳', '資料整理']
+    },
+    {
+      id: 'nc-helix-drill',
+      title: 'NC Helix Drill 程式工具',
+      category: 'NC 程式與加工計算',
+      summary: '將刀具、材料、孔徑、深度與切削條件整理為操作介面，協助計算轉速與進給、產生螺旋插補 NC 程式並匯出檔案。',
+      url: 'https://n9sp.cwli.dev/NCProgram/NC_Helix/index.html',
+      status: '網頁程式工具已實作',
+      context: '把螺旋插補加工需要的條件輸入、參數計算與程式輸出串成操作流程。',
+      role: '加工需求、參數條件與工具操作流程整理。',
+      approach: '網頁程式產生器可設定刀具、材料、孔徑、深度、Pitch、Vc／fz、原點與安全高度，計算轉速與進給、產生 G03 螺旋插補程式、估算加工時間並匯出 TXT。另有 C# WinForms 版本的工具實作。',
+      evidence: '本機正式 NCProgram/NC_Helix 原始碼包含參數計算、程式生成與檔案匯出。單孔切削設定工作台提供對應計算並連至此產生器。',
+      nextStep: '',
+      tags: ['CNC', '螺旋插補', 'NC 程式', 'JavaScript', 'C# WinForms']
+    },
+    {
+      id: 'thread-insert-selector',
+      title: '螺紋刀片選型工具',
+      category: '刀具選型',
+      summary: '將 Nine9 Quick Pick 型錄配對資料整理為可查詢工具，依內外牙、牙系及牙規尺寸／牙距查找刀片，也能由刀片反查牙規。',
+      url: 'https://n9sp.cwli.dev/CuttingData/MCCThreadMill/index.html',
+      status: '選型查詢功能已實作',
+      context: '讓螺紋刀片與適用牙規的型錄配對資料更容易查找，保留查詢結果的來源。',
+      role: '參與刀片選型條件與資料查找流程整理。',
+      approach: '依 202604 版 Quick Pick 明列的配對資料，提供牙規查刀片、刀片反查牙規、來源 PDF 頁碼及選型摘要複製。',
+      evidence: '本機正式 MCCThreadMill 頁面與查詢核心可確認內外牙、牙系、牙規及刀片反查條件。',
+      nextStep: '',
+      tags: ['Nine-9', '螺紋銑削', '型錄資料', '雙向查詢', '來源追溯']
     }
   ],
   // ── 05｜技術筆記：category 產生分類，tags 加入搜尋，sections 保存文章段落。 ──
@@ -361,11 +417,29 @@ window.SITE_CONTENT = {
   ],
   // ── 06｜履歷：任職、學歷與證照各自維護；未提供的日期保留空缺。 ──
   resume: {
-    summary: '產品管理部工程師，專長方向涵蓋 CNC / CAM 技術支援、Nine-9 刀具應用、Web 工具開發與 AI 工作流。將加工現場經驗、刀具應用與數位工具整合，協助理解問題、選擇方法與改善流程。',
+    summary: '具備 CNC 加工、CAD/CAM 與刀具應用背景，目前於竣貿國際股份有限公司產品管理部任職。從實際工作需求出發，整理加工條件、刀具規格與技術資料，並透過網頁及數位工具，讓選型、計算與資料查找流程更容易使用。',
+    aiSummary: '運用 AI 協助技術翻譯、文件整理、程式開發與工作流程改善。AI 知識庫及客服功能仍在規劃與探索階段。',
     employment: {
       company: '竣貿國際股份有限公司',
-      status: '現職'
+      status: '現職',
+      period: '2023 年 9 月至今',
+      responsibilities: [
+        '提供 Nine-9 刀具應用及技術支援，協助分析加工需求、刀具規格與切削條件。',
+        '整理刀具資料、選型邏輯與技術資訊，支援產品應用與資料查找。',
+        '參與工程工具、技術支援網站及公司內部工作系統開發。',
+        '協助跨部門需求溝通，將現場與管理需求整理為操作流程及數位工具。'
+      ]
     },
+    background: '具備 CAD/CAM 與 CNC 加工相關經驗，涵蓋 3 軸、4 軸、3+2 軸及正 5 軸應用，以及 hyperMILL、加工刀路與夾治具相關工作。',
+    projectOrder: ['workhub', 'nc-helix-drill', 'thread-insert-selector', 'business-card-recognition', 'support-center'],
+    skillGroups: [
+      { title: 'CNC / CAD/CAM', items: ['CNC 銑削', '3 軸／4 軸／3+2 軸／正 5 軸', 'hyperMILL', 'Mastercam'] },
+      { title: '刀具應用', items: ['Nine-9 刀具選型', '孔加工', '倒角', '去毛刺', '螺紋銑削'] },
+      { title: '網頁與系統', items: ['HTML', 'Bootstrap', 'JavaScript', 'Firebase', 'Firestore', 'GitHub'] },
+      { title: '工程工具', items: ['C# WinForms', 'Fanuc Macro B 指令整理'] },
+      { title: '資料與 AI 應用', items: ['Google Sheets', 'Apps Script', 'AI 技術翻譯', 'AI 文件與程式開發協作'] },
+      { title: '接觸與練習', items: ['SQL 資料結構與查詢練習'] }
+    ],
     education: [
       { school: '國立勤益科技大學', program: '二專', status: '畢業' }
     ],

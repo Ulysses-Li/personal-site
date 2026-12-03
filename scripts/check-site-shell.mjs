@@ -261,10 +261,10 @@ async function runChecks() {
     const legacyBrand = await readFile(new URL(header.brandImage, dist), 'utf8');
     assert.match(legacyBrand, /<rect\b[^>]*\bfill="#0369a1"/i, '經典版須保留藍底 I3 圖示');
     assert.ok(Array.isArray(footer.links) && footer.links.some(link => link.profileKey === 'github'));
-    assert.equal(content.projects.length, 5);
+    assert.equal(content.projects.length, 9);
     assert.equal(content.tools.length, 3);
     assert.equal(content.knowledge.length, 8);
-    assert.deepEqual(ids(content.projects), ['support-center', 'engineering-notebook', 'personal-website', 'study', 'cnc-tools']);
+    assert.deepEqual(ids(content.projects), ['support-center', 'engineering-notebook', 'personal-website', 'study', 'cnc-tools', 'workhub', 'business-card-recognition', 'nc-helix-drill', 'thread-insert-selector']);
     assert.deepEqual(ids(content.tools), ['badminton', 'fanuc-macro', 'machining-calculator']);
   });
 

@@ -83,7 +83,7 @@
     const markup = data.projects.map(project => {
       const cover = coverFor(project);
       return `<a class="project-card" href="${escape(itemHash('project', project.id))}" data-project="${escape(project.id)}">
-        <div class="project-card-media${cover.src ? '' : ' project-card-placeholder'}">${cover.src ? `<img src="${escape(cover.src)}" alt="${escape(cover.alt)}" width="1280" height="900" loading="lazy">` : '<span>案例畫面待補</span>'}</div>
+        <div class="project-card-media${cover.src ? '' : ' project-card-placeholder'}">${cover.src ? `<img src="${escape(cover.src)}" alt="${escape(cover.alt)}" width="1280" height="900" loading="lazy">` : `<span>${escape(project.category)}</span>`}</div>
         <div class="project-card-body"><p class="eyebrow">${escape(project.category)}</p><h2>${escape(project.title)}</h2><p>${escape(project.summary)}</p>
           <div class="tag-list">${tags(project.tags)}</div><div class="project-card-footer"><span>${escape(project.status)}</span><span>閱讀案例</span></div>
         </div></a>`;
@@ -99,17 +99,21 @@
     const employment = data.resume.employment;
     const education = data.resume.education ?? [];
     const certifications = data.resume.certifications ?? [];
+    const skillGroups = data.resume.skillGroups ?? [];
+    const projectOrder = data.resume.projectOrder ?? data.projects.map(project => project.id);
+    const projects = projectOrder.map(id => data.projects.find(project => project.id === id)).filter(Boolean);
+    const otherProjects = data.projects.filter(project => !projectOrder.includes(project.id));
     const markup = `<header class="resume-heading"><div><p class="eyebrow">${escape(profile.name.toUpperCase())} / CURRICULUM VITAE</p><h1 id="resume-title">${escape(profile.name)}</h1><p>${escape(profile.role)}</p></div><div class="resume-contact">${contacts}</div></header>
       <div class="resume-grid"><div class="resume-main">
-        <section class="resume-section"><h2>個人摘要</h2><p>${escape(data.resume.summary)}</p></section>
-        ${employment ? `<section class="resume-section"><h2>目前任職</h2><div class="resume-item"><h3>${escape(employment.company)}</h3><p>${escape(profile.role)} · ${escape(employment.status)}</p></div></section>` : ''}
-        <section class="resume-section"><h2>能力與應用</h2>${data.competencies.map(item => `<div class="resume-item"><h3>${escape(item.english)} / ${escape(item.title)}</h3><p>${escape(item.description)}</p></div>`).join('')}</section>
-        <section class="resume-section"><h2>代表作品與實作</h2>${data.projects.map(project => `<div class="resume-item"><h3><a href="${escape(itemHash('project', project.id))}" data-project="${escape(project.id)}">${escape(project.title)}</a></h3><p>${escape(project.summary)}</p><p>${escape(project.status)}</p></div>`).join('')}</section>
+        <section class="resume-section"><h2>個人摘要</h2><p>${escape(data.resume.summary)}</p>${data.resume.aiSummary ? `<p>${escape(data.resume.aiSummary)}</p>` : ''}</section>
+        ${employment ? `<section class="resume-section"><h2>工作經歷</h2><div class="resume-item"><h3>${escape(employment.company)}</h3><p class="resume-meta resume-job-meta"><span>${escape(profile.role)}</span><span>${escape(employment.period || employment.status)}</span></p>${employment.responsibilities?.length ? `<ul>${employment.responsibilities.map(item => `<li>${escape(item)}</li>`).join('')}</ul>` : ''}</div></section>` : ''}
+        ${data.resume.background ? `<section class="resume-section"><h2>加工與 CAD/CAM 背景</h2><p>${escape(data.resume.background)}</p></section>` : `<section class="resume-section"><h2>能力與應用</h2>${data.competencies.map(item => `<div class="resume-item"><h3>${escape(item.english)} / ${escape(item.title)}</h3><p>${escape(item.description)}</p></div>`).join('')}</section>`}
+        <section class="resume-section"><h2>代表作品與實作</h2>${projects.map(project => `<article class="resume-item resume-project"><h3><a href="${escape(itemHash('project', project.id))}" data-project="${escape(project.id)}">${escape(project.title)}</a></h3><p>${escape(project.summary)}</p>${project.role ? `<p class="resume-scope">${escape(project.role)}</p>` : ''}<p class="resume-meta">${escape(project.status)}${project.roadmap ? ` · ${escape(project.roadmap)}` : ''}</p></article>`).join('')}</section>
+        ${otherProjects.length ? `<section class="resume-section"><h2>其他作品與整理</h2><ul class="resume-other-projects">${otherProjects.map(project => `<li><a href="${escape(itemHash('project', project.id))}" data-project="${escape(project.id)}">${escape(project.title)}</a><p>${escape(project.summary)}</p></li>`).join('')}</ul></section>` : ''}
       </div><aside class="resume-aside">
         ${education.length ? `<section class="resume-section"><h2>學歷</h2>${education.map(item => `<div class="resume-item"><p><strong>${escape(item.school)}</strong><br>${escape(item.program)} · ${escape(item.status)}</p></div>`).join('')}</section>` : ''}
         ${certifications.length ? `<section class="resume-section"><h2>專業證照</h2>${certifications.map(item => `<div class="resume-item"><p><strong>${escape(item.name)}</strong><br>${escape(item.level)}</p></div>`).join('')}</section>` : ''}
-        <section class="resume-section"><h2>技術與工具</h2><div class="tag-list">${tags(data.resume.skills)}</div></section>
-        <section class="resume-section"><h2>資料待補</h2><ul>${data.resume.gaps.map(gap => `<li>${escape(gap)}</li>`).join('')}</ul></section>
+        <section class="resume-section"><h2>技術與工具</h2>${skillGroups.length ? skillGroups.map(group => `<div class="resume-skill-group"><h3>${escape(group.title)}</h3><p>${group.items.map(escape).join('、')}</p></div>`).join('') : `<div class="tag-list">${tags(data.resume.skills)}</div>`}</section>
       </aside></div>`;
     $('#resume-content').innerHTML = markup;
     return markup;
@@ -129,13 +133,13 @@
       return markup;
     }
     const project = kind === 'project';
-    const sections = project ? [
+    const sections = (project ? [
       { heading: '問題與背景', body: item.context },
       ...(item.role ? [{ heading: '我的參與', body: item.role }] : []),
       { heading: '採用方法與實作', body: item.approach },
       { heading: '已知證據與限制', body: item.evidence },
       { heading: '接下來要完成的事', body: item.nextStep }
-    ] : item.sections ?? [];
+    ] : item.sections ?? []).filter(section => section.body);
     const cover = project ? coverFor(item) : { src: '' };
     const source = project ? sourceHref(item.url) : '';
     const previews = project ? (data.showcase ?? []).filter(preview => item.previewIds?.includes(preview.id)) : [];

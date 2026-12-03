@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.7',
+  version: '2.12.0',
   updatedAt: '2026-12-03',
-  summary: '個人履歷加入目前任職、二專學歷與三張技術士證照。'
+  summary: '履歷整理加工背景、2023 年 9 月起的工作經歷、工程與內部系統作品及分類技術。'
 };

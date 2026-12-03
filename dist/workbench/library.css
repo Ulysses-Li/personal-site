@@ -500,6 +500,48 @@
   margin-top: 12px;
 }
 
+.library-site .resume-section > p + p {
+  margin-top: 12px;
+}
+
+.library-site .resume-item .resume-meta {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.library-site .resume-job-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.library-site .resume-job-meta span {
+  white-space: nowrap;
+}
+
+.library-site .resume-project .resume-scope {
+  margin-top: 8px;
+}
+
+.library-site .resume-skill-group + .resume-skill-group {
+  margin-top: 20px;
+}
+
+.library-site .resume-skill-group h3 {
+  margin-bottom: 6px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.library-site .resume-other-projects li + li {
+  margin-top: 14px;
+}
+
+.library-site .resume-other-projects a {
+  font-weight: 600;
+}
+
 /* 06｜文章與專案詳情：正文控制行長，來源與下一步另列側欄。 */
 .library-site .reader-toolbar {
   display: flex;
@@ -930,9 +972,15 @@
 @page {
   size: A4;
   margin: 14mm;
+  background: #ffffff;
 }
 
 @media print {
+  html {
+    color-scheme: light;
+    background: #ffffff !important;
+  }
+
   .library-site {
     color-scheme: light;
     --bg: #ffffff;
@@ -1018,8 +1066,22 @@
     padding-left: 6mm;
   }
 
-  .library-site .resume-section,
   .library-site .resume-item {
+    break-inside: avoid;
+  }
+
+  .library-site .resume-section {
+    break-inside: auto;
+  }
+
+  .library-site .resume-section h2,
+  .library-site .resume-item h3,
+  .library-site .resume-skill-group h3 {
+    break-after: avoid;
+  }
+
+  .library-site .resume-skill-group,
+  .library-site .resume-other-projects li {
     break-inside: avoid;
   }
 
@@ -1046,6 +1108,27 @@
   .library-site .resume-section li {
     font-size: 10pt;
     line-height: 1.55;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .library-site .resume-section > p + p,
+  .library-site .resume-project .resume-scope {
+    margin-top: 2mm;
+  }
+
+  .library-site .resume-item .resume-meta {
+    margin-top: 2mm;
+    font-size: 9pt;
+  }
+
+  .library-site .resume-skill-group + .resume-skill-group {
+    margin-top: 4mm;
+  }
+
+  .library-site .resume-skill-group h3 {
+    margin-bottom: 1.5mm;
+    font-size: 10pt;
   }
 
   .library-site .resume-section li + li {
