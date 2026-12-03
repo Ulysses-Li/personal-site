@@ -92,16 +92,23 @@
     return markup;
   }
 
-  // 03｜履歷只整理已提供的能力與案例，年資／公司期間／成效仍以待補欄位呈現。
+  // 03｜履歷共用結構化資料，日期與成效以本人提供的內容為準。
   function renderResume() {
     const email = safeHref('mailto:' + profile.email, { allowMail: true });
     const contacts = [link(email, profile.email), link(safeHref(profile.github), 'GitHub'), link(safeHref(profile.website), profile.website)].filter(Boolean).join('');
+    const employment = data.resume.employment;
+    const education = data.resume.education ?? [];
+    const certifications = data.resume.certifications ?? [];
     const markup = `<header class="resume-heading"><div><p class="eyebrow">${escape(profile.name.toUpperCase())} / CURRICULUM VITAE</p><h1 id="resume-title">${escape(profile.name)}</h1><p>${escape(profile.role)}</p></div><div class="resume-contact">${contacts}</div></header>
       <div class="resume-grid"><div class="resume-main">
         <section class="resume-section"><h2>個人摘要</h2><p>${escape(data.resume.summary)}</p></section>
+        ${employment ? `<section class="resume-section"><h2>目前任職</h2><div class="resume-item"><h3>${escape(employment.company)}</h3><p>${escape(profile.role)} · ${escape(employment.status)}</p></div></section>` : ''}
         <section class="resume-section"><h2>能力與應用</h2>${data.competencies.map(item => `<div class="resume-item"><h3>${escape(item.english)} / ${escape(item.title)}</h3><p>${escape(item.description)}</p></div>`).join('')}</section>
         <section class="resume-section"><h2>代表作品與實作</h2>${data.projects.map(project => `<div class="resume-item"><h3><a href="${escape(itemHash('project', project.id))}" data-project="${escape(project.id)}">${escape(project.title)}</a></h3><p>${escape(project.summary)}</p><p>${escape(project.status)}</p></div>`).join('')}</section>
-      </div><aside class="resume-aside"><section class="resume-section"><h2>技術與工具</h2><div class="tag-list">${tags(data.resume.skills)}</div></section>
+      </div><aside class="resume-aside">
+        ${education.length ? `<section class="resume-section"><h2>學歷</h2>${education.map(item => `<div class="resume-item"><p><strong>${escape(item.school)}</strong><br>${escape(item.program)} · ${escape(item.status)}</p></div>`).join('')}</section>` : ''}
+        ${certifications.length ? `<section class="resume-section"><h2>專業證照</h2>${certifications.map(item => `<div class="resume-item"><p><strong>${escape(item.name)}</strong><br>${escape(item.level)}</p></div>`).join('')}</section>` : ''}
+        <section class="resume-section"><h2>技術與工具</h2><div class="tag-list">${tags(data.resume.skills)}</div></section>
         <section class="resume-section"><h2>資料待補</h2><ul>${data.resume.gaps.map(gap => `<li>${escape(gap)}</li>`).join('')}</ul></section>
       </aside></div>`;
     $('#resume-content').innerHTML = markup;

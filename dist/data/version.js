@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.6',
+  version: '2.11.7',
   updatedAt: '2026-12-03',
-  summary: '手機選單改為浮動面板，點選項目或面板外空白處收合。'
+  summary: '個人履歷加入目前任職、二專學歷與三張技術士證照。'
 };
