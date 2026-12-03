@@ -1174,7 +1174,7 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   padding-bottom: 56px;
 }
 
-/* 粒子署名｜上方鋼筆寫招呼，下方畫布接續箭頭和謝幕。 */
+/* 粒子署名｜上方鋼筆寫招呼，下方畫布接續游標署名。 */
 .particle-panel {
   margin-bottom: clamp(28px, 4.5vw, 64px);
 }
@@ -1270,13 +1270,8 @@ body.is-building:not(.is-playing) #home .type-swatches i {
   content: "";
 }
 
-.signature-thanks {
-  color: var(--blue);
-}
-
 .particle-panel[data-signature-phase="greeting"][data-greeting-ready="true"] .signature-greeting-ink,
-.particle-panel[data-signature-phase="greeting"]:not([data-greeting-ready="true"]) .signature-greeting,
-.particle-panel[data-signature-phase="thanks"]:not([data-farewell-ready="true"]) .signature-thanks {
+.particle-panel[data-signature-phase="greeting"]:not([data-greeting-ready="true"]) .signature-greeting {
   visibility: visible;
 }
 

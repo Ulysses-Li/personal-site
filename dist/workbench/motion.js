@@ -23,17 +23,14 @@
       { label: 'detail', color: '#eaa4d3' }
     ]
   };
-  // 聯絡區和首頁共用播放時鐘。讀完謝幕文字才往下捲動。
+  // 聯絡區和首頁共用播放時鐘。游標散場後接續組裝聯絡內容。
   const signatureTiming = {
     greetingStart: 520,
     greetingEnd: 4800,
     nameStart: 5650,
     nameEnd: 8850,
     scatterStart: 9850,
-    scatterEnd: 11450,
-    farewellStart: 11720,
-    farewellEnd: 16520,
-    readingEnd: 21320
+    scatterEnd: 11450
   };
   // 以詞組分配移動、整字預覽、確認和停留的比例。
   const composition = { approach: 1, character: .72, touch: .42, verify: .95, mark: 1.15 };
@@ -57,10 +54,7 @@
   const heroActions = heroCopy?.querySelector('.hero-actions');
   const signature = document.querySelector('[data-signature]');
   const signatureStage = signature?.querySelector('.particle-stage');
-  const signatureLines = {
-    greeting: readSignatureLine('.signature-greeting .signature-word'),
-    thanks: readSignatureLine('.signature-thanks .signature-word')
-  };
+  const greetingLine = readSignatureLine('.signature-greeting .signature-word');
   const swatches = document.querySelector('#type-swatches');
   const typeColors = [...(swatches?.querySelectorAll('[data-tone]') ?? [])];
   // 每顆色票留有可辨識的停留時間，與組裝、暫停及倍速共用時鐘。
@@ -71,7 +65,6 @@
   let followNeedsFraming = false;
   let lastGreetingProgress;
   let lastSignatureProgress;
-  let lastFarewellProgress;
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   const ease = value => 1 - Math.pow(1 - clamp(value), 3);
 
@@ -114,16 +107,16 @@
       const makesSignature = !!signature && items.includes(signature);
       const regularItems = makesSignature ? items.filter(item => item !== signature) : items;
       // 署名獨佔 Type 游標一段時間，避免手機上同一角色同時點兩個圖層。
-      const regularStart = contentStart + (makesSignature ? signatureTiming.readingEnd : 0);
+      const regularStart = contentStart + (makesSignature ? signatureTiming.scatterEnd : 0);
       const buildEnd = regularStart + (regularItems.length ? (regularItems.length - 1) * stagger + CONFIG.duration : 0);
       const headingId = group.getAttribute('aria-labelledby');
       const heading = headingId ? document.getElementById(headingId) : null;
       // 首頁的輪廓字與段落眉題是裝飾／導讀，定位優先採真正標題或實質內容。
-      const anchor = makesSignature ? signature : heading || items.find(element => !element.matches('.hero-outline, .eyebrow')) || group;
+      const anchor = heading || items.find(element => !element.matches('.hero-outline, .eyebrow')) || group;
       const typeDuration = group === hero && typographer && typeColors.length ? typeColors.length * typeTiming.step + typeTiming.settle : 0;
       if (typeDuration) typeReview = { start: buildEnd, end: buildEnd + typeDuration, agent: typographer, from: null, picked: -1 };
       sections.push({ group, anchor, start: offset, contentStart, buildEnd, end: buildEnd + typeDuration + reading });
-      if (makesSignature) tasks.push({ element: signature, group, start: contentStart, end: regularStart, duration: signatureTiming.readingEnd, agent: agents.indexOf(typographer), built: false });
+      if (makesSignature) tasks.push({ element: signature, group, start: contentStart, end: regularStart, duration: signatureTiming.scatterEnd, agent: agents.indexOf(typographer), built: false });
       regularItems.forEach((element, index) => {
         const start = regularStart + index * stagger;
         tasks.push({ element, group, start, end: start + CONFIG.duration, duration: CONFIG.duration, agent: index % agents.length, built: false });
@@ -173,7 +166,10 @@
     const topInset = clamp(headerHeight + 24, 80, 144);
     let top = 0;
     if (section.group === hero) top = heroFollowTop();
-    else if (section.group.dataset.buildGroup !== 'header') top = section.anchor.getBoundingClientRect().top + scrollY - topInset;
+    else if (section.group.dataset.buildGroup !== 'header') {
+      const anchor = signature && !signature.hidden && section.group.contains(signature) ? signature : section.anchor;
+      top = anchor.getBoundingClientRect().top + scrollY - topInset;
+    }
     const target = clamp(top, 0, Math.max(0, document.documentElement.scrollHeight - innerHeight));
     if (Math.abs(target - scrollY) <= 1) return;
     followMotion = { from: scrollY, to: target, start: elapsed, duration: CONFIG.scrollDuration };
@@ -309,44 +305,38 @@
     }
     signature.dispatchEvent(new CustomEvent('signature:greeting', { detail: progress }));
   }
-  function paintFarewell(progress) {
-    if (progress === lastFarewellProgress) return;
-    lastFarewellProgress = progress;
-    signature.dispatchEvent(new CustomEvent('signature:farewell', { detail: progress }));
+  function hideSignature() {
+    signature.hidden = true;
+    delete signature.dataset.signaturePhase;
+    paintGreeting(0);
   }
   function buildSignature(task, local) {
     const t = signatureTiming;
-    let phase = 'thanks';
+    if (local >= t.scatterEnd) {
+      paintSignature(2);
+      hideSignature();
+      task.built = true;
+      beginFollow(currentSection);
+      return;
+    }
+
+    let phase = 'scatter';
     if (local < t.nameStart) phase = 'greeting';
     else if (local < t.scatterStart) phase = 'name';
-    else if (local < t.scatterEnd) phase = 'scatter';
-    else if (local < t.farewellStart) phase = 'interlude';
     signature.classList.add('is-built');
     if (signature.dataset.signaturePhase !== phase) signature.dataset.signaturePhase = phase;
     if (phase === 'greeting') {
       if (signature.dataset.greetingReady === 'true') {
         paintGreeting(clamp((local - t.greetingStart) / (t.greetingEnd - t.greetingStart)));
       } else {
-        paintLine(signatureLines.greeting, glyphAdvance(signatureLines.greeting, local, t.greetingStart, t.greetingEnd));
+        paintLine(greetingLine, glyphAdvance(greetingLine, local, t.greetingStart, t.greetingEnd));
       }
     }
 
-    // 0–1 是滑鼠排名字，1–2 只散場。箭頭清空後才另開謝幕書寫。
+    // 0–1 是滑鼠排名字，1–2 是游標散場。
     const name = clamp((local - t.nameStart) / (t.nameEnd - t.nameStart));
     const scatter = clamp((local - t.scatterStart) / (t.scatterEnd - t.scatterStart));
     paintSignature(name + scatter);
-    if (phase === 'thanks') {
-      if (signature.dataset.farewellReady === 'true') {
-        paintFarewell(clamp((local - t.farewellStart) / (t.farewellEnd - t.farewellStart)));
-      } else {
-        paintLine(signatureLines.thanks, glyphAdvance(signatureLines.thanks, local, t.farewellStart, t.farewellEnd));
-      }
-    }
-    if (local >= t.farewellEnd) {
-      task.built = true;
-      signature.inert = false;
-      signature.classList.add('is-signature-revealed');
-    }
   }
   function clearTypeReview(keepBrand = false) {
     if (swatches) swatches.hidden = true;
@@ -450,12 +440,9 @@
     layers.forEach(layer => { layer.classList.remove('is-built', 'is-wiring'); layer.style.removeProperty('opacity'); layer.inert = true; });
     document.body.classList.add('is-building');
     if (signature) {
-      signature.classList.remove('is-signature-revealed');
       delete signature.dataset.signaturePhase;
-      paintLine(signatureLines.greeting, 0);
-      paintLine(signatureLines.thanks, 0);
+      paintLine(greetingLine, 0);
       paintGreeting(0);
-      paintFarewell(0);
       paintSignature(0);
       signature.hidden = false;
     }
@@ -489,11 +476,8 @@
     cancelAnimationFrame(raf);
     state = 'finished';
     clearTypeReview(true);
-    if (signature && !signature.classList.contains('is-signature-revealed')) {
-      signature.hidden = true;
-      delete signature.dataset.signaturePhase;
-      paintGreeting(0);
-      paintFarewell(0);
+    if (signature && !signature.hidden) {
+      hideSignature();
       paintSignature(0);
     }
     followMotion = null;

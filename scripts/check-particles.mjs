@@ -8,7 +8,6 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../dist/workbench/particles.js', import.meta.url), 'utf8');
-const strokes = await readFile(new URL('../dist/workbench/farewell-strokes.js', import.meta.url), 'utf8');
 const greetingStrokes = await readFile(new URL('../dist/workbench/greeting-strokes.js', import.meta.url), 'utf8');
 
 function element() {
@@ -26,7 +25,7 @@ function element() {
   };
 }
 
-function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, revealed = true, farewell = false, greeting = false, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
+function boot({ reduced = false, compact = false, contextAvailable = true, building = false, sampleAvailable = true, revealed = true, greeting = false, width = compact ? 340 : 800, height = compact ? 190 : 300, name = 'Louis Li' } = {}) {
   let now = 0;
   let nextFrame = 0;
   const scheduled = new Map();
@@ -42,25 +41,14 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
   const layouts = [];
   const queries = [];
   let draws = 0;
-  let pen = false;
-  let inkSegments = 0;
   let transform;
   const context = {
     setTransform(...values) { transform = values; },
-    clearRect() { sprites.length = 0; pen = false; inkSegments = 0; draws++; },
-    beginPath() {},
-    moveTo() {},
-    lineTo(x, y) {
-      assert.ok(Number.isFinite(x) && Number.isFinite(y));
-      inkSegments++;
-    },
-    fillText() { assert.fail('舞台畫布使用手寫筆畫及游標，不可直接填滿文字'); },
+    clearRect() { sprites.length = 0; draws++; },
+    fillText() { assert.fail('姓名舞台只能繪製游標'); },
     fill(path) {
       assert.ok(path instanceof Path2D);
-      if (!path.source.startsWith('M-6 -9')) {
-        if (path.source.startsWith('M0 0')) pen = true;
-        return;
-      }
+      assert.ok(path.source.startsWith('M-6 -9'), '姓名舞台只能繪製游標');
       const density = canvas.width / box.width || 1;
       sprites.push({
         x: transform[4] / density,
@@ -168,7 +156,6 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
     SITE_SETTINGS: { profile: { name } }
   };
   sandbox.window = sandbox;
-  if (farewell) vm.runInNewContext(strokes, sandbox, { timeout: 1000, filename: 'workbench/farewell-strokes.js' });
   if (greeting) vm.runInNewContext(greetingStrokes, sandbox, { timeout: 1000, filename: 'workbench/greeting-strokes.js' });
   vm.runInNewContext(source, sandbox, { timeout: 1000, filename: 'workbench/particles.js' });
   const build = detail => panel.emit('signature:build', { detail });
@@ -178,9 +165,6 @@ function boot({ reduced = false, compact = false, contextAvailable = true, build
     panel, canvas, fallback, queries, box, sprites, layouts, greetingInk, greetingCanvas, greetingBox,
     layout: () => layouts.at(-1) ?? [],
     build, pending: () => scheduled.size,
-    ink: () => inkSegments,
-    pen: () => pen,
-    writeFarewell(detail) { panel.emit('signature:farewell', { detail }); },
     greet(detail) { panel.emit('signature:greeting', { detail }); },
     greetingNib: () => greetingNib,
     resizeGreeting(width) { greetingBox.width = width; observers.greetingResize(); },
@@ -393,7 +377,7 @@ check('Canvas 不可用或沒有可取樣像素時，保留文字後備且不排
   }
 });
 
-check('四游標依同一條時間軸進場、鞠躬、分工及謝幕；重播清空畫面', () => {
+check('四游標依同一條時間軸進場、鞠躬、分工及退場；重播清空畫面', () => {
   const lead = sprite => sprite.size > 1.5;
   const app = boot({ compact: true, revealed: false, width: 0, height: 0 });
   app.visible(true);
@@ -429,7 +413,7 @@ check('四游標依同一條時間軸進場、鞠躬、分工及謝幕；重播�
   app.build(0.985);
   assert.ok(app.sprites.filter(lead).every(sprite => sprite.opacity < 0.5));
   app.build(1);
-  assert.deepEqual(app.sprites, endParticles, '謝幕後只保留已組成的姓名游標');
+  assert.deepEqual(app.sprites, endParticles, '領隊退場後只保留已組成的姓名游標');
   assert.ok(app.snapshot().length > partial && app.snapshot().length <= 200);
   app.pointer('pointerdown', 'touch');
   assert.equal(app.pending(), 1);
@@ -505,78 +489,33 @@ check('署名箭頭保留留白，窄舞台分兩行置中且逐行取樣', () =
   }
 });
 
-check('箭頭離場與鋼筆謝幕分開，只有箭頭完全離開才顯示筆畫', () => {
+check('姓名箭頭散開後清空舞台，重播時恢復原有隊形', () => {
   for (const dimensions of [{ width: 1240, height: 315 }, { compact: true, width: 265, height: 240 }, { compact: true, width: 375, height: 240 }]) {
-    const app = boot({ farewell: true, ...dimensions });
-    assert.equal(app.panel.dataset.farewellReady, 'true');
+    const app = boot(dimensions);
     app.visible(true);
     const identity = app.sprites.map(({ color, size }) => [color, size]);
     const name = app.snapshot();
-    assert.equal(app.ink(), 0);
-    app.writeFarewell(.43);
-    assert.deepEqual(app.snapshot(), name, '謝幕事件提早送到時維持姓名隊形');
-    assert.ok(!app.pen());
-    assert.equal(app.ink(), 0);
     app.build(1.12);
     assert.ok(differs(name, app.snapshot()), '名字先解散成飛行的游標');
-    assert.ok(!app.pen());
-    assert.equal(app.ink(), 0);
     assert.deepEqual(app.sprites.map(({ color, size }) => [color, size]), identity);
-    app.writeFarewell(0);
     app.build(1.72);
     assert.ok(app.sprites.some(({ opacity }) => opacity > 0 && opacity < 1));
-    assert.ok(!app.pen());
-    assert.equal(app.ink(), 0);
     app.build(2);
     assert.equal(app.sprites.length, 0);
-    assert.ok(!app.pen());
-    assert.equal(app.ink(), 0);
-    app.writeFarewell(.43);
-    assert.equal(app.sprites.length, 0);
-    assert.ok(app.pen());
-    assert.ok(app.ink() > 0);
-    const inkPart = app.ink();
-    app.writeFarewell(.72);
-    assert.ok(app.ink() > inkPart);
-    assert.equal(app.sprites.length, 0);
-    const mid = app.ink();
-    app.step(12000);
-    assert.equal(app.ink(), mid);
-    assert.equal(app.pending(), 0);
-    app.writeFarewell(1);
-    assert.ok(!app.pen());
-    assert.ok(app.ink() > inkPart);
-    assert.equal(app.sprites.length, 0);
-    const complete = app.ink();
     app.pointer('pointerdown', dimensions.compact ? 'touch' : 'mouse');
+    app.step(12000);
     assert.equal(app.pending(), 0);
-    assert.equal(app.ink(), complete);
-    app.writeFarewell(0);
+    assert.equal(app.sprites.length, 0);
     app.build(0);
     assert.equal(app.sprites.length, 0);
-    assert.equal(app.ink(), 0);
     app.build(1);
     assert.deepEqual(app.snapshot(), name);
   }
-  const withoutName = boot({ farewell: true, sampleAvailable: false });
-  assert.ok(!withoutName.panel.classList.contains('is-ready'));
-  assert.equal(withoutName.panel.dataset.farewellReady, 'true');
-  withoutName.build(2);
-  withoutName.writeFarewell(1);
-  assert.ok(withoutName.ink() > 0);
-  assert.equal(withoutName.sprites.length, 0);
-
-  const fallback = boot();
-  assert.ok(!fallback.panel.dataset.farewellReady);
-  fallback.build(2);
-  fallback.writeFarewell(1);
-  assert.equal(fallback.sprites.length, 0);
-  assert.equal(fallback.ink(), 0);
 });
 
 check('招呼逐筆書寫，提筆可定位而且重播會重置；窄手機以兩行呈現', () => {
   for (const dimensions of [{ width: 1240 }, { width: 265, compact: true }]) {
-    const app = boot({ ...dimensions, farewell: true, greeting: true });
+    const app = boot({ ...dimensions, greeting: true });
     const initialName = app.snapshot();
     assert.equal(app.panel.dataset.greetingReady, 'true');
     assert.equal(app.greetingCanvas.width, dimensions.width * 2);

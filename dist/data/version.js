@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.10.1',
-  updatedAt: '2026-12-01',
-  summary: '首頁「羽球開打」換成清楚可辨的羽球圖示。'
+  version: '2.10.2',
+  updatedAt: '2026-12-03',
+  summary: '聯絡區的游標署名散場後直接接續聯絡內容。'
 };

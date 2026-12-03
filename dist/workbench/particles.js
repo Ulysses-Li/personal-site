@@ -1,7 +1,7 @@
 /*
  * 個人游標粒子｜Canvas 2D，由四個游標合力排成姓名。
  * 01 品牌與畫布  02 姓名取樣  03 鋼筆書寫與游標離場  04 操作與生命週期。
- * 全程由組裝進度驅動；完成後只在滑過／輕點時散開歸位。
+ * 鋼筆招呼和姓名游標離場由組裝進度驅動；舞台停在姓名時，滑過／輕點可讓游標短暫散開。
  */
 (() => {
   'use strict';
@@ -30,9 +30,6 @@
   const greetingSource = window.SignatureGreetingStrokes;
   const greetingWords = '你好，我是 Louis。';
   const hasGreeting = greetingContext && validStrokes(Array.from(greetingWords.replace(' ', '')), greetingSource);
-  const farewellWords = Array.from('謝謝觀看');
-  const farewellSource = window.SignatureFarewellStrokes;
-  const hasFarewell = validStrokes(farewellWords, farewellSource);
   function validStrokes(words, source) {
     return words.every(word => Array.isArray(source?.[word]) && source[word].length > 0
       && source[word].every(stroke => Array.isArray(stroke) && stroke.length >= 2
@@ -55,8 +52,6 @@
   let height = 0;
   let particles = [];
   let nameLayout = null;
-  let farewell = null;
-  let farewellProgress = 0;
   let greetingLayout = null;
   let greetingProgress = 0;
   let greetingWidth = 0;
@@ -197,9 +192,6 @@
       const worker = Math.min(CREW.length - 1, Math.floor(column));
       return { x: point.x, y: point.y, origin: point, targetX: point.x, targetY: point.y, velocityX: 0, velocityY: 0, worker, offset: column - worker, color: COLORS[index % COLORS.length] };
     });
-    farewell = hasFarewell ? arrangeFarewell() : null;
-    if (farewell) panel.dataset.farewellReady = 'true';
-    else delete panel.dataset.farewellReady;
     resetPositions();
     if (particles.length) panel.classList.add('is-ready');
     else panel.classList.remove('is-ready');
@@ -207,32 +199,6 @@
     updateState();
   }
 
-  // 中文筆畫用實際長度排時間。窄螢幕採兩行，留出行距給鋼筆與游標。
-  function arrangeFarewell() {
-    const columns = width < 490 ? 2 : 4;
-    const rows = farewellWords.length / columns;
-    const gap = columns === 2 ? 15 : 26;
-    const side = Math.min((width - gap * (columns + 1)) / columns, (height - gap * (rows + 1)) / rows, 158);
-    if (side < 30) return null;
-    const left = (width - side * columns - gap * (columns - 1)) / 2;
-    const top = (height - side * rows - gap * (rows - 1)) / 2;
-    let duration = 0;
-    const strokes = farewellWords.flatMap((word, index) => {
-      const x = left + (index % columns) * (side + gap);
-      const y = top + Math.floor(index / columns) * (side + gap);
-      return farewellSource[word].map(stroke => {
-        let length = 0;
-        const points = stroke.map(([px, py], i) => {
-          if (i) length += Math.hypot(px - stroke[i - 1][0], py - stroke[i - 1][1]) * side / 100;
-          return { x: x + px * side / 100, y: y + py * side / 100, distance: length };
-        });
-        const start = duration + Math.max(5, side * .042);
-        duration = start + length;
-        return { points, start, end: duration };
-      });
-    });
-    return { strokes, duration, side };
-  }
   function strokePoint(points, distance) {
     const index = points.findIndex(point => point.distance >= distance);
     if (index <= 0) return index === 0 ? points[0] : points.at(-1);
@@ -400,7 +366,7 @@
       const startX = nameLayout.left + index * range;
       const traceY = height / 2 + agent.sweep * waveHeight * 0.46;
       const finishY = height / 2 + agent.sweep * waveHeight * 0.7;
-      const thanksY = height * 0.25 + Math.abs(position) * waveHeight * 0.28;
+      const regroupY = height * 0.25 + Math.abs(position) * waveHeight * 0.28;
       let x, y, rotation = 0, opacity = 1, bow = 0;
       const p = buildProgress;
       if (p < 0.15) {
@@ -425,12 +391,12 @@
       } else if (p < 0.92) {
         const regroup = smooth(phase(p, WORK_END, 0.92));
         x = mix(startX + range, bowX, regroup);
-        y = mix(finishY, thanksY, regroup) - Math.sin(regroup * Math.PI) * waveHeight;
+        y = mix(finishY, regroupY, regroup) - Math.sin(regroup * Math.PI) * waveHeight;
       } else {
         const leave = smooth(phase(p, 0.96, 1));
         bow = Math.sin(phase(p, 0.92, 0.96) * Math.PI);
         x = mix(bowX, width * agent.entryX, leave);
-        y = thanksY - waveHeight * leave * 1.3;
+        y = regroupY - waveHeight * leave * 1.3;
         opacity = 1 - leave;
       }
       const safeX = Math.max(edgeX, Math.min(width - edgeX, x));
@@ -444,11 +410,7 @@
     const density = canvas.width / width;
     context.setTransform(density, 0, 0, density, 0, 0);
     context.clearRect(0, 0, width, height);
-    if (buildProgress === 2) {
-      if (farewell && farewellProgress > 0) drawFarewell(density);
-      return;
-    }
-    if (buildProgress === 0 || !particles.length) return;
+    if (buildProgress === 0 || buildProgress === 2 || !particles.length) return;
     if (buildProgress > 1) {
       drawScatter(density, buildProgress - 1);
       return;
@@ -474,7 +436,7 @@
     if (assembling) drawCrew(density, work);
     context.globalAlpha = 1;
   }
-  // 姓名游標各自離場，全部消失後才交給鋼筆。
+  // 姓名游標各自離場並淡出。
   function drawScatter(density, progress) {
     context.lineWidth = .85;
     context.strokeStyle = '#f4f8ffec';
@@ -489,46 +451,6 @@
       paintCursor(density, x, y, particleSize, color, opacity);
     });
     context.globalAlpha = 1;
-  }
-  function drawFarewellInk(density, progress) {
-    const time = phase(progress, .20, .90) * farewell.duration;
-    let penPoint = null;
-    let previous = null;
-    context.globalAlpha = 1;
-    context.setTransform(density, 0, 0, density, 0, 0);
-    context.beginPath();
-    for (const { points, start, end } of farewell.strokes) {
-      if (time < start) {
-        penPoint = previous ? {
-          x: mix(previous.point.x, points[0].x, phase(time, previous.end, start)),
-          y: mix(previous.point.y, points[0].y, phase(time, previous.end, start))
-        } : points[0];
-        break;
-      }
-      const distance = Math.min(time, end) - start;
-      context.moveTo(points[0].x, points[0].y);
-      for (const point of points.slice(1)) {
-        if (point.distance >= distance) break;
-        context.lineTo(point.x, point.y);
-      }
-      penPoint = strokePoint(points, distance);
-      context.lineTo(penPoint.x, penPoint.y);
-      previous = { point: penPoint, end };
-      if (time < end) break;
-    }
-    context.strokeStyle = '#83ddf4';
-    context.lineJoin = 'round';
-    context.lineCap = 'round';
-    context.lineWidth = Math.max(2.3, farewell.side * .024);
-    context.stroke();
-    return penPoint;
-  }
-  function drawPen(density, point, progress) {
-    const entrance = smooth(phase(progress, .13, .21));
-    const exit = smooth(phase(progress, .89, .96));
-    const angle = .67 + (1 - phase(point.y, 19, 43)) * .5;
-    const offset = (1 - entrance) * -24 + exit * 18;
-    paintNib(context, density, { x: point.x + offset, y: point.y - Math.abs(offset) }, compact.matches ? .9 : 1.17, angle, entrance * (1 - exit));
   }
   function paintNib(ctx, density, point, size, angle, opacity) {
     const scale = density * size;
@@ -547,10 +469,6 @@
     ctx.strokeStyle = '#665132';
     ctx.stroke(nibSlit);
     ctx.globalAlpha = 1;
-  }
-  function drawFarewell(density) {
-    const penPoint = drawFarewellInk(density, farewellProgress);
-    if (penPoint && farewellProgress > .13 && farewellProgress < .96) drawPen(density, penPoint, farewellProgress);
   }
   function available() {
     return buildProgress === 1 && visible && !document.hidden && !assemblyBusy && !reducedMotion.matches && particles.length > 0;
@@ -641,13 +559,6 @@
     buildProgress = next;
     if (next === 0 || startsExit) stopMotion();
     else draw();
-  });
-  panel.addEventListener('signature:farewell', ({ detail }) => {
-    if (!Number.isFinite(detail)) return;
-    const next = unit(detail);
-    if (next === farewellProgress) return;
-    farewellProgress = next;
-    if (buildProgress === 2) draw();
   });
   reducedMotion.addEventListener('change', stopMotion);
   document.addEventListener('visibilitychange', stopMotion);
