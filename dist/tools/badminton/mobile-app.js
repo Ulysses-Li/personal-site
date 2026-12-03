@@ -20,16 +20,34 @@
   const panels = [...document.querySelectorAll('[data-mobile-panel]')];
   let current = 'court';
 
-  // ── 02｜只有一組操作按鈕：手機搬至對應畫面，桌機放回原本位置。 ──
+  // ── 02｜只有一組排場與取消按鈕，依裝置搬至對應位置。 ──
   function placeActions() {
     if (media.matches) {
-      $('mobile-round-dock').append($('round-controls'));
+      $('mobile-round-dock').append($('next-round'));
+      $('mobile-cancel-host').append($('cancel-round'));
       $('mobile-export-host').append($('export'));
       $('mobile-reset-host').append($('reset'));
     } else {
-      $('desktop-round-host').append($('round-controls'));
+      $('round-controls').append($('cancel-round'), $('next-round'));
       $('desktop-activity-host').append($('export'), $('reset'));
     }
+  }
+
+  function syncActions() {
+    const isMobile = media.matches;
+    const live = $('courts-panel').dataset.roundState === 'live';
+    const ready = !$('next-round').disabled;
+    const court = current === 'court';
+    const players = current === 'players';
+    const showSchedule = isMobile && ready && (court || players);
+    const showAdd = isMobile && court && !live && !ready;
+    const showBack = isMobile && players && live;
+    const showDock = showSchedule || showAdd || showBack;
+    $('next-round').hidden = isMobile && !showSchedule;
+    $('mobile-add-players').hidden = !showAdd;
+    $('mobile-return-court').hidden = !showBack;
+    $('mobile-round-dock').hidden = !showDock;
+    document.body.toggleAttribute('data-mobile-dock', showDock);
   }
 
   // ── 03｜更新頁名、選中狀態與人數提示，不從畫面反推或改寫比賽狀態。 ──
@@ -56,6 +74,7 @@
       badge.textContent = count > 99 ? '99+' : String(count);
       badge.hidden = count === 0;
     });
+    syncActions();
   }
 
   // ── 04｜切換畫面前驗證設定；離開球場時先退出放大，解除捲動鎖定。 ──
@@ -90,8 +109,14 @@
     const button = event.target.closest('[data-mobile-go]');
     if (!button) return;
     event.preventDefault();
+    if (!media.matches && button.matches('.empty-action')) {
+      $('roster-details').open = true;
+      $('names').focus();
+      return;
+    }
     show(button.dataset.mobileGo);
   });
+  document.addEventListener('badminton:overview', syncActions);
   document.addEventListener('badminton:render', sync);
   media.addEventListener('change', () => {
     placeActions();

@@ -67,6 +67,21 @@
     $('next-round').disabled = running || !count; $('next-round').innerHTML = `${icon(running ? 'grid-1x2' : 'shuffle')}<span class="action-label">${running ? '本輪比賽中' : state.round ? '安排下一輪' : '安排第一輪'}</span>`;
     $('cancel-round').hidden = !B.canCancel(state);
     $('arrange-hint').textContent = running ? '點得分方的「＋1 分」，系統會同步更新發球與接球位置。' : count ? `下一輪可安排 ${count} 面球場、${count * n} 人上場，${ready.length - count * n} 人候補。` : `${state.settings.mode === 'doubles' ? '雙打' : '單打'}至少需要 ${n} 位可上場球友，目前 ${ready.length} 位。`;
+    const hasMatches = state.matches.length > 0;
+    const modeLabel = state.settings.mode === 'doubles' ? '雙打' : '單打';
+    $('courts-panel').dataset.roundState = running ? 'live' : hasMatches ? 'complete' : 'setup';
+    $('players-panel').toggleAttribute('data-empty', !state.players.length);
+    $('mobile-court-setup').hidden = hasMatches;
+    $('mobile-setup-rules').textContent = `${modeLabel} · ${state.settings.target} 分 · ${state.settings.courts} 面場地`;
+    $('mobile-setup-heading').textContent = count ? '可以排第一輪了' : '先加球友';
+    $('mobile-setup-hint').textContent = count
+      ? `${count * n} 位上場${ready.length > count * n ? `，${ready.length - count * n} 位候補` : ''}。`
+      : `還差 ${n - ready.length} 位可上場球友。可輸入名字或依人數建立。`;
+    $('mobile-setup-count').textContent = `${ready.length} 位可上場 · ${n} 位開一場`;
+    const rosterProgress = $('mobile-roster-progress');
+    rosterProgress.max = n;
+    rosterProgress.value = Math.min(ready.length, n);
+    document.dispatchEvent(new Event('badminton:overview'));
   }
   function slot(m, team, side) {
     const srv = B.service(m), id = m.positions[team][m.mode === 'singles' ? 0 : side], isServer = team === srv.team && side === srv.side, isReceiver = team !== srv.team && side === srv.side;
@@ -82,14 +97,39 @@
     const half = (i) => `<div class="court-half ${sideways ? (i ? 'side-right' : 'side-left') : (i ? 'bottom' : '')}">${layout[i][1].map(side => slot(m, layout[i][0], side)).join('')}</div>`;
     return `<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"><span class="court-view-label">${viewLabels[rotation]}</span><button class="btn btn-outline-secondary court-view-button" data-action="rotate" data-match="${esc(m.id)}" title="切換所有球場的看場角度，計分與發球權不變">${icon('arrow-clockwise')}<span class="action-label">旋轉 90°</span></button></div><div class="court-map ${sideways ? 'sideways' : ''}" data-rotation="${rotation}" role="img" aria-label="${esc(description)}"><div class="court-lines"></div>${half(0)}<div class="court-net"><span>NET</span></div>${half(1)}<div class="court-caption">左右以球員面向球網為準</div></div>`;
   }
+  const compactScore = matchMedia('(max-width: 767.98px)');
+  function placeScoreUndo() {
+    for (const court of $('courts').querySelectorAll('.court-card')) {
+      const undo = court.querySelector('[data-action="undo"]');
+      const target = court.querySelector(compactScore.matches ? '.score-undo-slot' : '.match-actions');
+      if (undo.parentElement === target) continue;
+      const focused = document.activeElement === undo;
+      target.prepend(undo);
+      if (focused) undo.focus({ preventScroll: true });
+    }
+  }
+  compactScore.addEventListener('change', placeScoreUndo);
+
   function renderCourts() {
-    const focused = document.activeElement?.dataset, focusMatch = focused?.match, focusAction = focused?.action;
+    const { match: focusMatch, action: focusAction, opening: focusOpening } = document.activeElement?.dataset ?? {};
+    const openSettings = new Set([...$('courts').querySelectorAll('.court-opening[open]')].map(details => details.dataset.match));
     if (!state.matches.length) { $('courts').innerHTML = `<div class="col-12"><div class="surface empty-state"><div><div class="empty-court" aria-hidden="true"></div><h3 class="h4 fw-bold mb-2">球場準備好了。</h3><p class="hint mb-0">先確認球友名單與玩法，<br>就能安排分組、開始計分。</p><button type="button" class="btn btn-primary empty-action mobile-only" data-mobile-go="players">${icon('person-plus')}<span>建立球友名單</span></button><div class="d-flex gap-2 justify-content-center mt-4"><span class="wait-chip">公平輪替</span><span class="wait-chip">自動換發球</span></div></div></div></div>`; return; }
     const html = state.matches.map(m => {
       const f = B.finished(m), srv = B.service(m), started = m.score.some(Boolean), rules = m.rules.deuce ? `${m.rules.target} 分 / 領先 2 分 / ${m.rules.cap} 封頂` : `${m.rules.target} 分 / 不延長`, banner = m.winner !== null ? `<strong>${m.winner ? 'B' : 'A'} 方獲勝！</strong> ${esc(teamName(m, m.winner))}` : m.ended ? '此場已提前結束，不列入勝負。' : `<strong>${esc(name(srv.server))}</strong> 從<strong>${srv.side ? '左' : '右'}區</strong>發球 → <strong>${esc(name(srv.receiver))}</strong> 接球`;
       const action = (a, label, extra = '') => `<button class="btn btn-outline-secondary small-action" data-action="${a}" data-match="${esc(m.id)}" ${extra}>${icon(({ undo: 'arrow-counterclockwise', flip: 'arrow-left-right', stop: 'stop-circle' })[a])}<span class="action-label">${label}</span></button>`;
-      return `<div class="col-12 court-column"><article class="surface court-card h-100" id="court-${esc(m.id)}"><div class="court-head p-3 d-flex align-items-center justify-content-between gap-2"><div><h3 class="mb-1">COURT ${String(m.court).padStart(2, '0')} <span class="hint ms-1">${m.mode === 'doubles' ? '雙打' : '單打'}</span></h3><div class="court-rule">${rules}</div></div><div class="court-tools d-flex gap-1"><span class="status-pill ${f ? 'wait' : ''}">${f ? '已結束' : '進行中'}</span><button class="btn btn-outline-secondary" data-action="fullscreen" data-match="${esc(m.id)}" aria-label="放大第${m.court}場地">${icon('fullscreen')}</button></div></div><div class="court-body px-3 pb-3"><div class="scoreboard">${[0, 1].map(t => `${t ? '<div class="score-divider">:</div>' : ''}<div class="team-score team-${t ? 'b' : 'a'}"><div class="team-label mb-1">TEAM ${t ? 'B' : 'A'}</div><div class="team-names">${esc(teamName(m, t))}</div><div class="score-number">${m.score[t]}</div><button class="btn score-button" data-action="point-${t}" data-match="${esc(m.id)}" ${f ? 'disabled' : ''} aria-label="${t ? 'B' : 'A'}方得一分">${icon('plus-lg')}<span>1 分</span></button></div>`).join('')}</div><div class="serve-banner mb-3 ${f ? 'finished' : ''}">${banner}</div>${courtMap(m)}<div class="d-flex justify-content-between align-items-center mt-2 mb-3 legend"><span><span class="legend-dot"></span>發球 <span class="legend-dot receiver ms-2"></span>接球</span><span>發球前位置提示</span></div>
-  ${!started && !f ? `<details class="mb-3"><summary class="hint small-action d-flex align-items-center" style="cursor:pointer">開局設定：先發球 / 右區球員 ▾</summary><div class="row g-2 mt-1"><div class="col-12"><label class="form-label" for="serve-${esc(m.id)}">先發球方</label><select class="form-select" id="serve-${esc(m.id)}" data-opening="serve" data-match="${esc(m.id)}"><option value="0" ${m.serving === 0 ? 'selected' : ''}>A 方先發</option><option value="1" ${m.serving === 1 ? 'selected' : ''}>B 方先發</option></select></div>${m.mode === 'doubles' ? [0, 1].map(t => `<div class="col-6"><label class="form-label" for="right-${t}-${esc(m.id)}">${t ? 'B' : 'A'} 方右區</label><select class="form-select" id="right-${t}-${esc(m.id)}" data-opening="right-${t}" data-match="${esc(m.id)}">${m.teams[t].map(id => `<option value="${esc(id)}" ${m.positions[t][0] === id ? 'selected' : ''}>${esc(name(id))}</option>`).join('')}</select></div>`).join('') : ''}</div></details>` : ''}
+      return `<div class="col-12 court-column"><article class="surface court-card h-100" id="court-${esc(m.id)}"><div class="court-head p-3 d-flex align-items-center justify-content-between gap-2"><div><h3 class="mb-1"><span class="score-desktop-label">COURT</span><span class="mobile-only score-mobile-label">場地</span> ${String(m.court).padStart(2, '0')} <span class="hint ms-1">${m.mode === 'doubles' ? '雙打' : '單打'}</span></h3><div class="court-rule">${rules}</div></div><div class="court-tools d-flex gap-1"><span class="status-pill ${f ? 'wait' : ''}">${f ? '已結束' : '進行中'}</span><button class="btn btn-outline-secondary" data-action="fullscreen" data-match="${esc(m.id)}" aria-label="放大第${m.court}場地">${icon('fullscreen')}</button></div></div><div class="court-body px-3 pb-3">
+  <div class="scoreboard">${[0, 1].map(t => {
+    const team = t ? 'B' : 'A';
+    return `${t ? '<div class="score-divider" aria-hidden="true">:</div>' : ''}<div class="team-score team-${team.toLowerCase()}">
+      <div class="team-label mb-1"><span class="score-desktop-label">TEAM ${team}</span><span class="mobile-only score-mobile-label">${team} 方</span></div>
+      <div class="team-names">${esc(teamName(m, t))}</div>
+      <div class="score-number">${m.score[t]}</div>
+      <button class="btn score-button" data-action="point-${t}" data-match="${esc(m.id)}" ${f ? 'disabled' : ''} aria-label="${team}方得一分">${icon('plus-lg')}<span>1 分</span></button>
+    </div>`;
+  }).join('')}</div>
+  <div class="score-meta"><div class="serve-banner mb-3 ${f ? 'finished' : ''}">${banner}</div><div class="mobile-only score-undo-slot"></div></div>
+  ${courtMap(m)}<div class="d-flex justify-content-between align-items-center mt-2 mb-3 legend"><span><span class="legend-dot"></span>發球 <span class="legend-dot receiver ms-2"></span>接球</span><span>發球前位置提示</span></div>
+  ${!started && !f ? `<details class="court-opening mb-3" data-match="${esc(m.id)}" ${openSettings.has(m.id) ? 'open' : ''}><summary class="hint small-action d-flex align-items-center" style="cursor:pointer">開局設定：先發球 / 右區球員 ▾</summary><div class="row g-2 mt-1"><div class="col-12"><label class="form-label" for="serve-${esc(m.id)}">先發球方</label><select class="form-select" id="serve-${esc(m.id)}" data-opening="serve" data-match="${esc(m.id)}"><option value="0" ${m.serving === 0 ? 'selected' : ''}>A 方先發</option><option value="1" ${m.serving === 1 ? 'selected' : ''}>B 方先發</option></select></div>${m.mode === 'doubles' ? [0, 1].map(t => `<div class="col-6"><label class="form-label" for="right-${t}-${esc(m.id)}">${t ? 'B' : 'A'} 方右區</label><select class="form-select" id="right-${t}-${esc(m.id)}" data-opening="right-${t}" data-match="${esc(m.id)}">${m.teams[t].map(id => `<option value="${esc(id)}" ${m.positions[t][0] === id ? 'selected' : ''}>${esc(name(id))}</option>`).join('')}</select></div>`).join('') : ''}</div></details>` : ''}
   <div class="d-flex flex-wrap gap-2 match-actions">${action('undo', '上一步', !m.undo.length ? 'disabled' : '')}${action('flip', '交換場地', f ? 'disabled' : '')}${action('stop', '提前結束', f ? 'disabled' : '')}</div></div></article></div>`;
     }).join('');
     // 全螢幕中保留 article 本身，只更新其內容，計分時不會跳出全螢幕。
@@ -97,7 +137,14 @@
       const template = document.createElement('div'); template.innerHTML = html;
       for (const m of state.matches) { const id = `court-${m.id}`, existing = $(id), replacement = template.querySelector(`#${CSS.escape(id)}`); if (existing && replacement) { existing.innerHTML = replacement.innerHTML; if (existing.classList.contains('is-focused')) { const exit = existing.querySelector('[data-action="fullscreen"]'); exit.innerHTML = icon('fullscreen-exit'); exit.setAttribute('aria-label', '退出放大'); } } }
     } else $('courts').innerHTML = html;
-    if (focusMatch && focusAction) { const el = document.querySelector(`[data-match="${CSS.escape(focusMatch)}"][data-action="${CSS.escape(focusAction)}"]`); if (el && !el.disabled) el.focus({ preventScroll: true }); }
+    placeScoreUndo();
+    if (focusMatch && (focusAction || focusOpening)) {
+      const card = $(`court-${focusMatch}`);
+      const selector = focusOpening ? `[data-opening="${CSS.escape(focusOpening)}"]` : `[data-action="${CSS.escape(focusAction)}"]`;
+      let control = card?.querySelector(selector);
+      if (control?.disabled && focusAction?.startsWith('point-')) control = card.querySelector('[data-action="undo"]');
+      if (control && !control.disabled) control.focus({ preventScroll: true });
+    }
   }
   function renderHistory() { const matches = allMatches().filter(B.finished).reverse(); $('history-count').textContent = `${matches.length} 場`; $('history').innerHTML = matches.length ? matches.map(m => `<div class="activity-row"><span class="activity-score">${m.score.join(' : ')}</span><div class="flex-grow-1"><div class="activity-title">${esc(teamName(m, 0))} <span class="hint">vs</span> ${esc(teamName(m, 1))}</div><div class="hint" style="font-size:12px">第 ${m.round} 輪 · 場地 ${m.court} · ${m.mode === 'doubles' ? '雙打' : '單打'} · ${m.winner !== null ? `${m.winner ? 'B' : 'A'} 方勝` : '提前結束'}</div></div></div>`).join('') : '<p class="hint py-3 mb-0">第一場比賽結束後，比分會出現在這裡。</p>'; }
   function render() { renderRoster(); renderOverview(); renderCourts(); renderHistory(); document.dispatchEvent(new Event('badminton:render')); }
@@ -113,7 +160,26 @@
   $('rename-save').onclick = () => { const p = state.players.find(p => p.id === $('rename-player').value), n = $('rename-name').value.trim(); if (!n) { toast('名字不能空白。'); return; } if (state.players.some(x => x.id !== p.id && x.name === n)) { toast('名字重複，請加上編號。'); return; } p.name = n; $('rename-dialog').close(); save(); render(); };
 
   // ── 06｜比賽操作：安排與取消輪次、開局設定、計分、看場角度及放大。 ──
-  $('next-round').onclick = () => { if (!readSettings()) return; try { const count = B.arrange(state); save(); render(); if (matchMedia('(max-width: 991.98px)').matches) { $('roster-details').open = false; $('settings-details').open = false; } globalThis.BadmintonMobile?.show('court', { validate: false, focus: false }); $('live').textContent = `第 ${state.round} 輪已安排，${count} 場比賽。`; $('round-heading').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); } catch (e) { toast(e.message); } };
+  $('next-round').onclick = () => {
+    if (!readSettings()) return;
+    try {
+      const count = B.arrange(state);
+      save();
+      render();
+      $('live').textContent = `第 ${state.round} 輪已安排，${count} 場比賽。`;
+      if (globalThis.BadmintonMobile?.isMobile) {
+        if (!storageError) $('toast').hidden = true;
+        globalThis.BadmintonMobile.show('court', { validate: false });
+      } else {
+        if (matchMedia('(max-width: 991.98px)').matches) {
+          $('roster-details').open = false;
+          $('settings-details').open = false;
+        }
+        globalThis.BadmintonMobile?.show('court', { validate: false, focus: false });
+        $('round-heading').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+      }
+    } catch (e) { toast(e.message); }
+  };
   $('cancel-round').onclick = async () => { if (!B.canCancel(state)) return; if (await ask('取消尚未開始的本輪分組？會還原本輪上場次數，可重新安排。')) { B.cancel(state); save(); render(); } };
   $('courts').addEventListener('change', e => { const { opening, match } = e.target.dataset; if (!opening) return; const m = state.matches.find(m => m.id === match); if (!m || m.score.some(Boolean) || B.finished(m)) return; if (opening === 'serve') m.serving = Number(e.target.value); else { const t = Number(opening.slice(-1)); if (m.positions[t][0] !== e.target.value) m.positions[t].reverse(); } save(); renderCourts(); });
   $('courts').addEventListener('click', async e => {

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="../../assets/theme.css">
   <link rel="stylesheet" href="theme.css">
   <!-- 手機操作介面：同一份名單與球場 DOM，以底部導覽切換。 -->
-  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="mobile.css?v=2.11.0">
 </head>
 
 <body class="badminton-app" data-mobile-screen="court">
@@ -24,7 +24,16 @@
     <div class="app-shell app-topbar px-3 px-lg-4 py-3 d-flex align-items-center justify-content-between gap-3">
       <div class="brand-group d-flex align-items-center gap-3">
         <a class="mobile-back-link mobile-only" href="../../index.html#tools" aria-label="返回小工具"><span data-icon="arrow-left" aria-hidden="true"></span></a>
-        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m9 18-4-11 7 2 4-6 3 7 8-1-7 14M9 18l11 5-5 6-8-4zM9 18l10-8M12 9l3 12M5 7l15 16" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="7 7 66 66" focusable="false">
+            <g transform="rotate(36 40 40)">
+              <path fill="#eafaff" d="M17 23Q14 14 21 14Q25 14 28 18Q28 9 34 9Q38 9 40 15Q42 9 46 9Q52 9 52 18Q55 14 59 14Q66 14 63 23L51 48H29Z"/>
+              <path fill="none" stroke="#117aa6" stroke-linecap="round" stroke-width="3.5" d="M28 18Q30 32 34 47M40 15V47M52 18Q50 32 46 47"/>
+              <path fill="#c7f5d7" d="M29 51H51V56C51 63 46 69 40 69S29 63 29 56Z"/>
+              <rect x="27" y="46" width="26" height="7" rx="2.5" fill="#084d72"/>
+            </g>
+          </svg>
+        </div>
         <div class="brand-copy"><strong>羽球開打<span class="text-brand">.</span></strong><small class="desktop-brand-subtitle hint">BADMINTON COURT SIDE</small><h1 class="mobile-page-title mobile-only" id="mobile-page-title">球場</h1></div>
       </div>
       <div class="header-status d-flex align-items-center gap-3"><span id="save-status" class="save-label"><span class="save-dot"></span>僅儲存於此瀏覽器</span><button class="btn btn-outline-secondary" id="rules-shortcut" type="button" aria-label="使用說明"><span data-icon="question-circle" aria-hidden="true"></span><span class="action-label">使用說明</span></button></div>
@@ -50,19 +59,18 @@
               <summary><span class="section-number"><span data-icon="people" aria-hidden="true"></span></span>
                 <h2 class="panel-heading">誰要上場？</h2><span class="hint ms-1" id="roster-count"></span>
               </summary>
-              <div class="pt-3"><label for="names" class="form-label">球友名字</label><textarea id="names"
+              <div class="pt-3 roster-editor"><label for="names" class="form-label">球友名字</label><textarea id="names"
                   class="form-control" rows="2" placeholder="貼上名單，每行一人，或用逗號分隔" maxlength="10000"></textarea>
                 <div class="d-flex gap-2 mt-2"><button id="add-names" class="btn btn-outline-secondary flex-grow-1"><span data-icon="person-plus" aria-hidden="true"></span><span class="action-label">加入名單</span></button><button id="rename" class="btn btn-outline-secondary"><span data-icon="pencil-square" aria-hidden="true"></span><span class="action-label">修改名字</span></button></div>
-                <div class="d-flex align-items-end gap-2 mt-3">
+                <div class="d-flex align-items-end gap-2 mt-3 quick-entry">
                   <div class="flex-grow-1"><label for="quick-count" class="form-label">還沒名單？先用人數建立</label><input
                       id="quick-count" required class="form-control" type="number" min="1" max="200" value="8"
                       inputmode="numeric"></div><button id="quick-add" class="btn btn-outline-secondary"><span data-icon="people" aria-hidden="true"></span><span class="action-label">補齊人數</span></button>
                 </div>
-                <p class="hint mt-3 mb-2">勾選本輪可上場的人。暫休取消勾選即可。</p>
+                <p class="hint mt-3 mb-2 roster-attendance-hint">勾選本輪可上場的人。暫休取消勾選即可。</p>
                 <div id="player-list" class="player-list"></div>
               </div>
             </details>
-            <div class="mobile-only panel-complete"><button class="btn btn-primary panel-done w-100" type="button" data-mobile-go="court"><span data-icon="check-lg" aria-hidden="true"></span><span>名單好了，回球場</span></button></div>
           </section>
           <section class="surface p-3 p-lg-4 mb-3" id="settings-panel" data-mobile-panel="settings" tabindex="-1">
             <details open id="settings-details">
@@ -146,15 +154,21 @@
           </div>
         </section>
         <section id="courts-panel" data-mobile-panel="court" aria-labelledby="round-heading" tabindex="-1">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div class="round-heading-row d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
             <div>
               <div class="eyebrow mb-1">LIVE COURTS</div>
               <h2 id="round-heading" class="round-title mb-0">準備上場</h2>
             </div>
             <div id="desktop-round-host"><div id="round-controls" class="d-flex gap-2 round-controls"><button id="cancel-round" class="btn btn-outline-secondary"
                 hidden><span data-icon="x-lg" aria-hidden="true"></span><span class="action-label">取消本輪</span></button><button id="next-round" class="btn btn-primary">安排第一輪 ↗</button></div></div>
+            <div id="mobile-cancel-host" class="mobile-only"></div>
           </div>
           <p id="arrange-hint" class="hint mb-3"></p>
+          <div class="mobile-only mobile-court-setup" id="mobile-court-setup" hidden>
+            <div class="mobile-setup-top"><span id="mobile-setup-rules"></span><button type="button" data-mobile-go="settings"><span data-icon="sliders" aria-hidden="true"></span><span>設定</span></button></div>
+            <div class="mobile-setup-main"><h3 id="mobile-setup-heading">先加球友</h3><p id="mobile-setup-hint"></p></div>
+            <div class="mobile-setup-progress"><span id="mobile-setup-count"></span><progress id="mobile-roster-progress" aria-label="第一輪所需球友" max="4" value="0"></progress></div>
+          </div>
           <div id="courts" class="row g-3" aria-label="各場地計分"></div>
         </section>
         <section class="surface p-3 p-lg-4 mt-4" aria-labelledby="waiting-heading" id="waiting-panel" data-mobile-panel="players">
@@ -176,8 +190,11 @@
   </main>
   <footer class="app-footer app-shell mx-auto px-3 px-lg-4 py-4 d-flex flex-wrap justify-content-between gap-2">
     <span>羽球開打 · 把時間留給球場。</span><span>免安裝 / 無須登入 / 可離線使用</span></footer>
-  <!-- 手機操作列：原按鈕由 mobile-app.js 搬入，避免重複事件與資料。 -->
-  <div class="mobile-round-dock" id="mobile-round-dock" aria-label="分組操作"></div>
+  <!-- 手機操作列：依活動進度顯示一個主要動作，排場沿用桌機按鈕。 -->
+  <div class="mobile-round-dock" id="mobile-round-dock" aria-label="活動操作" hidden>
+    <button type="button" id="mobile-add-players" class="btn btn-primary" data-mobile-go="players" hidden><span data-icon="person-plus" aria-hidden="true"></span><span>加入球友</span></button>
+    <button type="button" id="mobile-return-court" class="btn btn-primary" data-mobile-go="court" hidden><span data-icon="grid-1x2" aria-hidden="true"></span><span>回球場計分</span></button>
+  </div>
   <nav class="mobile-nav" aria-label="羽球操作區">
     <button type="button" data-mobile-go="court" aria-controls="courts-panel" aria-current="page"><span data-icon="grid-1x2" aria-hidden="true"></span><span class="nav-label">球場</span></button>
     <button type="button" data-mobile-go="players" aria-controls="players-panel"><span data-icon="people" aria-hidden="true"></span><span class="nav-label">球友</span><small class="mobile-nav-badge" data-badge="players" aria-hidden="true" hidden></small></button>
@@ -203,8 +220,8 @@
   </dialog>
   <script src="icons.js"></script>
   <script id="badminton-engine" src="engine.js"></script>
-  <script id="badminton-ui" src="app.js"></script>
-  <script src="mobile-app.js"></script>
+  <script id="badminton-ui" src="app.js?v=2.11.0"></script>
+  <script src="mobile-app.js?v=2.11.0"></script>
 </body>
 
 </html>
