@@ -44,6 +44,11 @@
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', '展開導覽');
   }
+  function syncNavigation() {
+    const hash = location.hash || '#home';
+    const current = [...header.querySelectorAll('nav a')].find(link => link.getAttribute('href') === hash);
+    window.WorkbenchShell?.header?.setActive(current?.dataset.view ?? (hash === '#home' ? 'home' : ''));
+  }
   toggle.addEventListener('click', () => {
     const open = toggle.getAttribute('aria-expanded') !== 'true';
     header.classList.toggle('is-open', open);
@@ -66,6 +71,7 @@
     closeMenu();
     if (focusWasInsideMenu) toggle.focus({ preventScroll: true });
   });
-  window.addEventListener('hashchange', closeMenu);
+  window.addEventListener('hashchange', syncNavigation);
   window.matchMedia('(min-width:761px)').addEventListener('change', closeMenu);
+  syncNavigation();
 })();

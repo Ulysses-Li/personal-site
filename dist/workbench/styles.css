@@ -207,7 +207,8 @@ h2 {
   padding-block: 10px;
 }
 
-.site-header nav a:hover {
+.site-header nav a:hover,
+.site-header nav a[aria-current] {
   color: var(--blue);
 }
 
@@ -1856,7 +1857,8 @@ body.is-building #motion-skip {
   .site-header {
     min-height: 82px;
     position: relative;
-    gap: 15px;
+    gap: 0 15px;
+    padding-block: 18px;
     flex-wrap: wrap;
   }
 
@@ -1915,12 +1917,19 @@ body.is-building #motion-skip {
     display: none;
     order: 4;
     flex: 0 0 100%;
-    margin: 0;
-    gap: 0;
-    padding: 0 0 14px;
-    grid-template-columns: repeat(5,1fr);
-    text-align: center;
-    font-size: .875rem;
+    min-width: 0;
+    max-height: calc(100svh - 116px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 14px 0 0;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid #2a3948;
+    border-radius: 12px;
+    background: #101820;
+    grid-template-columns: minmax(0,1fr);
+    text-align: left;
+    font-size: 1rem;
   }
 
   .site-header.is-open nav {
@@ -1928,7 +1937,54 @@ body.is-building #motion-skip {
   }
 
   .site-header nav a {
-    padding-block: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 50px;
+    padding: 11px 15px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: #d0d8e2;
+    font-weight: 500;
+    line-height: 1.5;
+    outline-offset: 1px;
+  }
+
+  .site-header nav a::after {
+    flex: 0 0 7px;
+    width: 7px;
+    height: 7px;
+    margin-right: 3px;
+    border-top: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    opacity: .55;
+    content: "";
+  }
+
+  .site-header nav a:hover,
+  .site-header nav a:focus-visible {
+    color: var(--blue);
+    background: #7ddfff0a;
+  }
+
+  .site-header nav a[aria-current] {
+    border-color: #7ddfff3d;
+    background: #7ddfff12;
+    color: var(--blue);
+  }
+
+  .site-header nav a[aria-current]::after {
+    flex-basis: 6px;
+    width: 6px;
+    height: 6px;
+    margin-right: 4px;
+    border: 0;
+    border-radius: 50%;
+    background: currentColor;
+    transform: none;
+    opacity: 1;
   }
 
   .hero {
@@ -2389,12 +2445,6 @@ body.is-building #motion-skip {
 }
 
 @media (max-width:380px) {
-
-  /* 窄手機的完整中文入口改為兩列，避免四字標籤被拆開。 */
-  .site-header nav {
-    grid-template-columns: repeat(3,minmax(0,1fr));
-    gap: 0 8px;
-  }
 
   .brand small {
     display: none;

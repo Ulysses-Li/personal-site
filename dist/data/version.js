@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.4',
+  version: '2.11.5',
   updatedAt: '2026-12-03',
-  summary: '羽球開打在尚未儲存看場角度時，預設顯示右側看場 90°。'
+  summary: '手機導覽改用單欄大範圍連結，並標示目前頁面。'
 };
