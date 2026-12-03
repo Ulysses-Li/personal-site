@@ -14,7 +14,17 @@
   const icon = name => globalThis.BadmintonIcons?.svg(name) || '';
   const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let state = B.initial(), toastTimer, confirmResolve, storageError = false, loadWarning = '';
-  try { const raw = localStorage.getItem(KEY); if (raw) { const saved = JSON.parse(raw); if (B.validate(saved)) state = saved; else loadWarning = '已略過無法讀取的舊進度，請重新建立活動。'; } } catch { loadWarning = '無法讀取本機進度；你仍可使用工具並匯出紀錄。'; storageError = true; }
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (B.validate(saved)) state = { ...saved, viewRotation: saved.viewRotation ?? state.viewRotation };
+      else loadWarning = '已略過無法讀取的舊進度，請重新建立活動。';
+    }
+  } catch {
+    loadWarning = '無法讀取本機進度；你仍可使用工具並匯出紀錄。';
+    storageError = true;
+  }
   const name = id => state.players.find(p => p.id === id)?.name || '球友';
   const teamName = (m, t) => m.teams[t].map(name).join(' / ');
   const allMatches = () => [...state.archive, ...state.matches];
@@ -84,7 +94,7 @@
     document.dispatchEvent(new Event('badminton:overview'));
   }
   function courtMap(m) {
-    const rotation = state.viewRotation || 0, top = m.flipped ? 0 : 1, sideways = rotation % 180 !== 0;
+    const rotation = state.viewRotation, top = m.flipped ? 0 : 1, sideways = rotation % 180 !== 0;
     const service = B.service(m), finished = B.finished(m), singles = m.mode === 'singles';
     // 先由換邊決定兩方場地，再依觀察角度重排顯示。90° 為右側看場。
     const layouts = { 0: [[top, [0, 1]], [1 - top, [1, 0]]], 90: [[top, [1, 0]], [1 - top, [0, 1]]], 180: [[1 - top, [0, 1]], [top, [1, 0]]], 270: [[1 - top, [1, 0]], [top, [0, 1]]] };
@@ -234,7 +244,7 @@
   $('courts').addEventListener('change', e => { const { opening, match } = e.target.dataset; if (!opening) return; const m = state.matches.find(m => m.id === match); if (!m || m.score.some(Boolean) || B.finished(m)) return; if (opening === 'serve') m.serving = Number(e.target.value); else { const t = Number(opening.slice(-1)); if (m.positions[t][0] !== e.target.value) m.positions[t].reverse(); } save(); renderCourts(); });
   $('courts').addEventListener('click', async e => {
     const button = e.target.closest('[data-action]'); if (!button || button.disabled) return; const { action, match } = button.dataset, m = state.matches.find(m => m.id === match); if (!m) return;
-    if (action === 'rotate') { state.viewRotation = ((state.viewRotation || 0) + 90) % 360; save(); renderCourts(); $('live').textContent = `所有球場已切換為${({ 0: '底線看場', 90: '右側看場', 180: '對面底線看場', 270: '左側看場' })[state.viewRotation]}，比分與發球權不變。`; return; }
+    if (action === 'rotate') { state.viewRotation = (state.viewRotation + 90) % 360; save(); renderCourts(); $('live').textContent = `所有球場已切換為${({ 0: '底線看場', 90: '右側看場', 180: '對面底線看場', 270: '左側看場' })[state.viewRotation]}，比分與發球權不變。`; return; }
     if (action === 'fullscreen') { const card = $(`court-${m.id}`), entering = !card.classList.contains('is-focused'); card.classList.toggle('is-focused', entering); document.body.style.overflow = entering ? 'hidden' : ''; button.setAttribute('aria-label', entering ? '退出放大' : `放大第${m.court}場地`); button.innerHTML = icon(entering ? 'fullscreen-exit' : 'fullscreen'); document.body.classList.toggle('has-focused-court', entering); button.focus(); return; }
     if (action.startsWith('point-')) B.point(m, Number(action.slice(-1))); else if (action === 'undo') B.undo(m); else if (action === 'flip') B.flip(m); else if (action === 'stop') { if (!await ask('提前結束此場？會保留比分與上場次數，不列入勝負；可用「上一步」復原。')) return; B.stop(m); }
     save();

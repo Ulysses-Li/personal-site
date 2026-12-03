@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.3',
+  version: '2.11.4',
   updatedAt: '2026-12-03',
-  summary: '手機羽球將球場放在上方、計分按鈕排在下方，點按時能看見發球亮框。'
+  summary: '羽球開打在尚未儲存看場角度時，預設顯示右側看場 90°。'
 };

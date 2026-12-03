@@ -13,7 +13,7 @@ globalThis.Badminton = (() => {
   const uid = () => globalThis.crypto?.randomUUID?.() || `p${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   const defaultSettings = () => ({ mode: 'doubles', courts: 1, target: 21, cap: 30, deuce: true });
   const player = (name, games = 0) => ({ id: uid(), name, active: true, games, lastRound: 0 });
-  const initial = () => ({ version: 1, round: 0, viewRotation: 0, settings: defaultSettings(), players: [], matches: [], archive: [] });
+  const initial = () => ({ version: 1, round: 0, viewRotation: 90, settings: defaultSettings(), players: [], matches: [], archive: [] });
   const shuffle = items => { const a = [...items]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   // ── 02｜比賽狀態與服務站位：依發球方分數，取得發球與接球球員。 ──
