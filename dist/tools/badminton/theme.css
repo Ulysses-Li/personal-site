@@ -25,16 +25,17 @@
   --badminton-team-b: #7754ad;
   --badminton-team-a-surface: #e7f5ff;
   --badminton-team-b-surface: #f0ebff;
-  --badminton-court: #0b6078;
-  --badminton-court-edge: #075066;
-  --badminton-court-line: #b8e9f3;
-  --badminton-court-line-strong: #edfaff;
-  --badminton-server-surface: #a5f3fc;
-  --badminton-server-text: #075367;
-  --badminton-server-edge: #22d3ee;
-  --badminton-receiver-surface: #e8e0ff;
-  --badminton-receiver-text: #58368c;
-  --badminton-receiver-edge: #b69ae8;
+  --badminton-court: #143f49;
+  --badminton-court-deep: #102f3b;
+  --badminton-court-edge: #204d57;
+  --badminton-court-line: #b7e2df69;
+  --badminton-court-line-strong: #e0f8f5b5;
+  --badminton-server-surface: #e9fbd3;
+  --badminton-server-text: #243d19;
+  --badminton-server-edge: #bbf588;
+  --badminton-receiver-surface: #eee8ff;
+  --badminton-receiver-text: #503a72;
+  --badminton-receiver-edge: #cdb8f5;
 }
 
 body {
@@ -284,86 +285,8 @@ dialog::backdrop {
 }
 
 /* ==========================================================================
-   05｜球場配色、發球員與接球員
-   僅覆寫線條與背景顏色；直向、側向、旋轉與放大時的幾何仍由來源樣式管理。
+   05｜空球場預覽
    ========================================================================== */
-.court-map {
-  border-color: var(--badminton-court-edge);
-  background: var(--badminton-court);
-}
-
-.court-lines {
-  border-color: var(--badminton-court-line-strong);
-}
-
-.court-lines::before,
-.court-lines::after,
-.court-map.sideways .court-lines::before,
-.court-map.sideways .court-lines::after,
-.court-half::before,
-.court-half::after,
-.court-map.sideways .court-half::before,
-.court-map.sideways .court-half::after {
-  border-color: var(--badminton-court-line);
-}
-
-.court-net,
-.court-map.sideways .court-net {
-  border-color: var(--badminton-court-line-strong);
-  box-shadow: 0 3px rgba(3, 38, 56, 0.13);
-}
-
-.court-net span {
-  background: var(--badminton-court);
-  color: #e9fbff;
-}
-
-.court-slot .position-label {
-  color: #d1f0f7;
-}
-
-.court-caption {
-  color: #d1f0f7;
-}
-
-.player-token {
-  border: 2px solid transparent;
-  background: #f4fcff;
-  color: var(--text);
-  box-shadow: 0 3px 9px rgba(3, 38, 56, 0.18);
-}
-
-.player-token.serving {
-  border-color: #e7fcff;
-  border-style: solid;
-  background: var(--badminton-server-surface);
-  color: var(--badminton-server-text);
-  box-shadow: 0 0 0 2px var(--badminton-server-edge);
-}
-
-.player-token.receiving {
-  border-color: var(--badminton-receiver-edge);
-  border-style: dashed;
-  background: var(--badminton-receiver-surface);
-  color: var(--badminton-receiver-text);
-  box-shadow: 0 0 0 1px #faf7ff;
-}
-
-.role-label {
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.legend-dot {
-  border: 1px solid #0891b2;
-  background: var(--badminton-server-surface);
-}
-
-.legend-dot.receiver {
-  border: 1px dashed #7754ad;
-  background: var(--badminton-receiver-surface);
-}
-
 .empty-state {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 45%, #eff8ff);
 }
@@ -412,10 +335,6 @@ dialog::backdrop {
   .court-card.is-focused {
     border-radius: 0;
   }
-
-  .player-token {
-    border-width: 2px;
-  }
 }
 
 /* ==========================================================================
@@ -449,11 +368,6 @@ dialog::backdrop {
     border-color: #b9c9d4;
     background: white;
     box-shadow: none;
-  }
-
-  .court-map {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
   }
 
   .court-card.is-focused {

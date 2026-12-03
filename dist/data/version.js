@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.0',
+  version: '2.11.1',
   updatedAt: '2026-12-03',
-  summary: '羽球開打換上羽毛球圖示，手機可從球友名單直接排場，計分與上一步更順手。'
+  summary: '羽球場地重新排版，發球區以亮框和柔光提示。'
 };

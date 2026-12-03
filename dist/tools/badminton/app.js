@@ -83,19 +83,49 @@
     rosterProgress.value = Math.min(ready.length, n);
     document.dispatchEvent(new Event('badminton:overview'));
   }
-  function slot(m, team, side) {
-    const srv = B.service(m), id = m.positions[team][m.mode === 'singles' ? 0 : side], isServer = team === srv.team && side === srv.side, isReceiver = team !== srv.team && side === srv.side;
-    if (m.mode === 'singles' && side !== srv.side) return `<div class="court-slot"><span class="position-label">${side ? '左' : '右'}區</span></div>`;
-    const show = !B.finished(m); return `<div class="court-slot"><span class="position-label">${team ? 'B' : 'A'} 方${side ? '左' : '右'}區</span><div class="player-token ${show && isServer ? 'serving' : show && isReceiver ? 'receiving' : ''}">${show && isServer ? '<span class="role-label">● 發球</span>' : show && isReceiver ? '<span class="role-label">接球</span>' : ''}${esc(name(id))}</div></div>`;
-  }
   function courtMap(m) {
     const rotation = state.viewRotation || 0, top = m.flipped ? 0 : 1, sideways = rotation % 180 !== 0;
+    const service = B.service(m), finished = B.finished(m), singles = m.mode === 'singles';
     // 先由換邊決定兩方場地，再依觀察角度重排顯示。90° 為右側看場。
     const layouts = { 0: [[top, [0, 1]], [1 - top, [1, 0]]], 90: [[top, [1, 0]], [1 - top, [0, 1]]], 180: [[1 - top, [0, 1]], [top, [1, 0]]], 270: [[1 - top, [1, 0]], [top, [0, 1]]] };
     const layout = layouts[rotation], viewLabels = { 0: '底線看場 · 0°', 90: '右側看場 · 90°', 180: '對面底線 · 180°', 270: '左側看場 · 270°' };
-    const description = `${sideways ? '左' : '上'}方${layout[0][0] ? 'B' : 'A'}方，${sideways ? '右' : '下'}方${layout[1][0] ? 'B' : 'A'}方。${B.finished(m) ? '此場已結束' : `${name(B.service(m).server)}由自身${B.service(m).side ? '左' : '右'}區發球，${name(B.service(m).receiver)}接球。`}`;
-    const half = (i) => `<div class="court-half ${sideways ? (i ? 'side-right' : 'side-left') : (i ? 'bottom' : '')}">${layout[i][1].map(side => slot(m, layout[i][0], side)).join('')}</div>`;
-    return `<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"><span class="court-view-label">${viewLabels[rotation]}</span><button class="btn btn-outline-secondary court-view-button" data-action="rotate" data-match="${esc(m.id)}" title="切換所有球場的看場角度，計分與發球權不變">${icon('arrow-clockwise')}<span class="action-label">旋轉 90°</span></button></div><div class="court-map ${sideways ? 'sideways' : ''}" data-rotation="${rotation}" role="img" aria-label="${esc(description)}"><div class="court-lines"></div>${half(0)}<div class="court-net"><span>NET</span></div>${half(1)}<div class="court-caption">左右以球員面向球網為準</div></div>`;
+    const teamLabel = team => team ? 'B 方' : 'A 方';
+    const sideLabel = side => side ? '左區' : '右區';
+    const description = `${sideways ? '左' : '上'}方為${teamLabel(layout[0][0])}，${sideways ? '右' : '下'}方為${teamLabel(layout[1][0])}。${finished ? '此場已結束。' : `${name(service.server)}從自身${sideLabel(service.side)}發球，${name(service.receiver)}接球。`}`;
+
+    function slot(team, side) {
+      const position = `<span class="position-label">${teamLabel(team)} · ${sideLabel(side)}</span>`;
+      if (singles && side !== service.side) return `<div class="court-slot is-vacant">${position}</div>`;
+      const active = !finished && side === service.side;
+      const serving = active && team === service.team;
+      const zone = serving ? ' is-service-zone' : active ? ' is-receive-zone' : '';
+      const token = serving ? ' serving' : active ? ' receiving' : '';
+      const role = active ? `<span class="role-label">${serving ? '發球' : '接球'}</span>` : '';
+      const player = esc(name(m.positions[team][singles ? 0 : side]));
+      return `<div class="court-slot${zone}">${position}<span class="player-token${token}">${role}<span class="court-player-name">${player}</span></span></div>`;
+    }
+
+    function half(index, sideClass) {
+      const [team, sides] = layout[index];
+      return `<div class="court-half ${sideClass}">${sides.map(side => slot(team, side)).join('')}</div>`;
+    }
+
+    return `<div class="court-view-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+      <span class="court-view-label">${viewLabels[rotation]}</span>
+      <button class="btn btn-outline-secondary court-view-button" data-action="rotate" data-match="${esc(m.id)}" title="切換所有球場的看場角度，計分與發球權不變">${icon('arrow-clockwise')}<span class="action-label">旋轉 90°</span></button>
+    </div>
+    <figure class="court-figure">
+      <div class="court-map${sideways ? ' sideways' : ''}" data-rotation="${rotation}" role="img" aria-label="${esc(description)}">
+        <div class="court-lines" aria-hidden="true"></div>
+        ${half(0, sideways ? 'side-left' : '')}
+        <div class="court-net" aria-hidden="true"><span>球網</span></div>
+        ${half(1, sideways ? 'side-right' : 'bottom')}
+      </div>
+      <figcaption class="court-guide">
+        <span class="court-key"><span><i class="legend-dot" aria-hidden="true"></i>發球區</span><span><i class="legend-dot receiver" aria-hidden="true"></i>接球區</span></span>
+        <span class="court-caption">左右以球員面向球網為準</span>
+      </figcaption>
+    </figure>`;
   }
   const compactScore = matchMedia('(max-width: 767.98px)');
   function placeScoreUndo() {
@@ -128,7 +158,7 @@
     </div>`;
   }).join('')}</div>
   <div class="score-meta"><div class="serve-banner mb-3 ${f ? 'finished' : ''}">${banner}</div><div class="mobile-only score-undo-slot"></div></div>
-  ${courtMap(m)}<div class="d-flex justify-content-between align-items-center mt-2 mb-3 legend"><span><span class="legend-dot"></span>發球 <span class="legend-dot receiver ms-2"></span>接球</span><span>發球前位置提示</span></div>
+  ${courtMap(m)}
   ${!started && !f ? `<details class="court-opening mb-3" data-match="${esc(m.id)}" ${openSettings.has(m.id) ? 'open' : ''}><summary class="hint small-action d-flex align-items-center" style="cursor:pointer">開局設定：先發球 / 右區球員 ▾</summary><div class="row g-2 mt-1"><div class="col-12"><label class="form-label" for="serve-${esc(m.id)}">先發球方</label><select class="form-select" id="serve-${esc(m.id)}" data-opening="serve" data-match="${esc(m.id)}"><option value="0" ${m.serving === 0 ? 'selected' : ''}>A 方先發</option><option value="1" ${m.serving === 1 ? 'selected' : ''}>B 方先發</option></select></div>${m.mode === 'doubles' ? [0, 1].map(t => `<div class="col-6"><label class="form-label" for="right-${t}-${esc(m.id)}">${t ? 'B' : 'A'} 方右區</label><select class="form-select" id="right-${t}-${esc(m.id)}" data-opening="right-${t}" data-match="${esc(m.id)}">${m.teams[t].map(id => `<option value="${esc(id)}" ${m.positions[t][0] === id ? 'selected' : ''}>${esc(name(id))}</option>`).join('')}</select></div>`).join('') : ''}</div></details>` : ''}
   <div class="d-flex flex-wrap gap-2 match-actions">${action('undo', '上一步', !m.undo.length ? 'disabled' : '')}${action('flip', '交換場地', f ? 'disabled' : '')}${action('stop', '提前結束', f ? 'disabled' : '')}</div></div></article></div>`;
     }).join('');

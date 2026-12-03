@@ -1,90 +1,368 @@
-/* 側邊看場時改排球場與網線，文字保持正向，不直接旋轉整張卡片。 */
-.court-map.sideways {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+/* 球場只改變站位方格與網線方向，球員文字保持正向。 */
+.court-figure {
+  margin: 0 0 16px;
 }
 
-.court-map.sideways .court-half {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr 1fr;
-  min-height: 214px
+.court-view-bar,
+.court-guide,
+.court-key,
+.court-key > span {
+  display: flex;
+  align-items: center;
 }
 
-.court-map.sideways .court-lines:before {
-  inset: 8% 0;
-  border-left: 0;
-  border-right: 0;
-  border-top: 1px solid #b6e0d0;
-  border-bottom: 1px solid #b6e0d0
+.court-view-bar,
+.court-guide {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
 }
 
-.court-map.sideways .court-lines:after {
-  inset: 0 6%;
-  border-top: 0;
-  border-bottom: 0;
-  border-left: 1px solid #b6e0d0;
-  border-right: 1px solid #b6e0d0
-}
-
-.court-map.sideways .court-net {
-  top: 16px;
-  bottom: 16px;
-  left: 50%;
-  right: auto;
-  border-top: 0;
-  border-left: 3px solid #e7f7ef
-}
-
-.court-map.sideways .court-net span {
-  top: 50%;
-  left: -1px;
-  transform: translate(-50%, -50%);
-  padding: 5px 3px;
-  letter-spacing: 0
-}
-
-.court-map.sideways .court-half:before {
-  top: 0;
-  bottom: 0;
-  left: auto;
-  right: 20%;
-  border-bottom: 0;
-  border-right: 1px solid #c3e5d5
-}
-
-.court-map.sideways .court-half:after {
-  top: 50%;
-  bottom: auto;
-  left: 0;
-  right: 20%;
-  border-left: 0;
-  border-top: 1px solid #c3e5d5
-}
-
-.court-map.sideways .side-right:before {
-  left: 20%;
-  right: auto
-}
-
-.court-map.sideways .side-right:after {
-  left: 20%;
-  right: 0
+.court-view-bar {
+  margin-bottom: 8px;
 }
 
 .court-view-label {
+  color: var(--muted);
   font-size: 13px;
-  color: var(--muted)
+  font-weight: 650;
 }
 
 .court-view-button {
-  font-size: 14px;
-  white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 6px
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
-.court-view-button svg {
-  width: 16px;
-  height: 16px
+.badminton-app .court-view-button svg {
+  width: 17px;
+  height: 17px;
+}
+
+.court-map {
+  --court-apron: clamp(9px, 2.5vw, 15px);
+  --zone-height: clamp(102px, 13vw, 128px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr);
+  padding: var(--court-apron);
+  overflow: hidden;
+  border: 1px solid var(--badminton-court-edge);
+  border-radius: 18px;
+  background: linear-gradient(140deg, var(--badminton-court), var(--badminton-court-deep));
+  box-shadow: inset 0 1px 0 #d1f8f421;
+}
+
+.court-map.sideways {
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+}
+
+.court-lines {
+  position: absolute;
+  inset: var(--court-apron);
+  border: 1px solid var(--badminton-court-line-strong);
+  pointer-events: none;
+}
+
+.court-lines::before,
+.court-lines::after,
+.court-half::before,
+.court-half::after {
+  position: absolute;
+  border: 0 solid var(--badminton-court-line);
+  pointer-events: none;
+  content: "";
+}
+
+.court-lines::before {
+  inset: 0 7.5%;
+  border-width: 0 1px;
+}
+
+.court-lines::after {
+  inset: 5.5% 0;
+  border-width: 1px 0;
+}
+
+.court-map.sideways .court-lines::before {
+  inset: 7.5% 0;
+  border-width: 1px 0;
+}
+
+.court-map.sideways .court-lines::after {
+  inset: 0 5.5%;
+  border-width: 0 1px;
+}
+
+.court-half {
+  position: relative;
+  display: grid;
+  grid-template: minmax(var(--zone-height), 1fr) / repeat(2, minmax(0, 1fr));
+}
+
+.court-map.sideways .court-half {
+  grid-template: repeat(2, minmax(var(--zone-height), 1fr)) / minmax(0, 1fr);
+}
+
+.court-half::before {
+  inset: auto 0 27%;
+  border-bottom-width: 1px;
+}
+
+.court-half::after {
+  inset: 0 auto 27% 50%;
+  border-left-width: 1px;
+}
+
+.court-half.bottom::before {
+  top: 27%;
+  bottom: auto;
+}
+
+.court-half.bottom::after {
+  top: 27%;
+  bottom: 0;
+}
+
+.court-map.sideways .court-half::before {
+  inset: 0 27% 0 auto;
+  border-width: 0 1px 0 0;
+}
+
+.court-map.sideways .court-half::after {
+  inset: 50% 27% auto 0;
+  border-width: 1px 0 0;
+}
+
+.court-map.sideways .side-right::before {
+  right: auto;
+  left: 27%;
+}
+
+.court-map.sideways .side-right::after {
+  right: 0;
+  left: 27%;
+}
+
+.court-net {
+  position: absolute;
+  z-index: 2;
+  inset: 50% var(--court-apron) auto;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--badminton-court-line-strong);
+  box-shadow: 0 3px 4px #051f2a90;
+  pointer-events: none;
+}
+
+.court-map.sideways .court-net {
+  inset: var(--court-apron) auto var(--court-apron) 50%;
+  width: 2px;
+  height: auto;
+  transform: translateX(-50%);
+  box-shadow: 3px 0 4px #051f2a90;
+}
+
+.court-net span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 2px 5px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #92bfc275;
+  border-radius: 6px;
+  background: var(--badminton-court-deep);
+  color: #edf9fb;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.court-slot {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: var(--zone-height);
+  padding: 9px clamp(13px, 4vw, 27px);
+  text-align: center;
+}
+
+.court-slot .position-label {
+  color: #dbebf0;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.court-slot.is-vacant .position-label {
+  color: #b5cbd2;
+}
+
+/* 高亮覆蓋站位格，姓名和角色標籤全程維持實色。 */
+.court-slot:is(.is-service-zone, .is-receive-zone)::before,
+.court-slot.is-service-zone::after {
+  position: absolute;
+  z-index: -1;
+  inset: 5px;
+  border-radius: 11px;
+  pointer-events: none;
+  content: "";
+}
+
+.court-slot.is-service-zone::before {
+  border: 1.5px solid var(--badminton-server-edge);
+  background: #b9f56a29;
+}
+
+.court-slot.is-service-zone::after {
+  background: #bbf58821;
+  box-shadow: inset 0 0 16px #d2ff8990, 0 0 11px #bcf67b74;
+  animation: badminton-service-pulse 2s ease-in-out infinite;
+}
+
+.court-slot.is-receive-zone::before {
+  border: 1px dashed var(--badminton-receiver-edge);
+  background: #cdb8f518;
+}
+
+@keyframes badminton-service-pulse {
+  0%, 100% { opacity: 0.13; }
+  50% { opacity: 0.85; }
+}
+
+.player-token {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 9px;
+  border: 1px solid #d1f5f03a;
+  border-radius: 9px;
+  background: #153442;
+  color: #f4fcff;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.4;
+  box-shadow: 0 3px 9px #071f2d33;
+}
+
+.court-player-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.player-token.serving {
+  border-color: var(--badminton-server-edge);
+  background: var(--badminton-server-surface);
+  color: var(--badminton-server-text);
+}
+
+.player-token.receiving {
+  border-color: var(--badminton-receiver-edge);
+  background: var(--badminton-receiver-surface);
+  color: var(--badminton-receiver-text);
+}
+
+.role-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.role-label::before {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.court-guide {
+  padding: 8px 2px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.court-key {
+  gap: 9px;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+
+.court-key > span {
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border: 1px solid #558635;
+  border-radius: 3px;
+  background: var(--badminton-server-edge);
+}
+
+.legend-dot.receiver {
+  border-style: dashed;
+  border-color: var(--badminton-receiver-text);
+  background: var(--badminton-receiver-surface);
+}
+
+@media (max-width: 767.98px) {
+  .court-view-label,
+  .court-view-button {
+    font-size: 12px;
+  }
+
+  .court-map {
+    --zone-height: clamp(92px, 24vw, 108px);
+    border-radius: 15px;
+  }
+
+  .player-token {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .court-slot.is-service-zone::after {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
+@media print {
+  .court-map {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .court-view-button {
+    display: none !important;
+  }
 }

@@ -646,52 +646,6 @@
     height: 17px;
   }
 
-  .court-view-label {
-    font-size: 12px;
-  }
-
-  .court-view-button {
-    display: inline-flex;
-    min-height: 44px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    font-size: 12px;
-  }
-
-  .court-map {
-    padding: 24px 16px;
-    border-radius: 15px;
-  }
-
-  .court-map:not(.sideways) .court-half {
-    min-height: 95px;
-  }
-
-  .court-map.sideways .court-half {
-    min-height: 200px;
-  }
-
-  .player-token {
-    padding: 6px 7px;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
-  .court-slot .position-label {
-    margin-bottom: 3px;
-    font-size: 10px;
-  }
-
-  .role-label {
-    font-size: 10px;
-  }
-
-  .court-caption,
-  .legend {
-    font-size: 10px;
-    line-height: 1.6;
-  }
-
   .match-actions {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
