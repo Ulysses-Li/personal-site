@@ -249,7 +249,7 @@
     document.addEventListener('click', event => {
       const target = event.target;
       if (!target?.closest) return;
-      if (!header.contains(target)) closeMenu();
+      if (!$('#main-nav').contains(target) && !toggle.contains(target)) closeMenu();
       const skip = target.closest('.skip-link');
       if (skip) { event.preventDefault(); focusMain(); return; }
       const category = target.closest('[data-category]');

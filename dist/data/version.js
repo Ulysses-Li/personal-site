@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.5',
+  version: '2.11.6',
   updatedAt: '2026-12-03',
-  summary: '手機導覽改用單欄大範圍連結，並標示目前頁面。'
+  summary: '手機選單改為浮動面板，點選項目或面板外空白處收合。'
 };

@@ -64,7 +64,9 @@
       destination.focus({ preventScroll: true });
     }
   }));
-  document.addEventListener('click', event => { if (!header.contains(event.target)) closeMenu(); });
+  document.addEventListener('click', event => {
+    if (!header.querySelector('nav').contains(event.target) && !toggle.contains(event.target)) closeMenu();
+  });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
     const focusWasInsideMenu = header.querySelector('nav').contains(document.activeElement);
