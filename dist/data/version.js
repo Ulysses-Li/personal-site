@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.2',
+  version: '2.11.3',
   updatedAt: '2026-12-03',
-  summary: '手機羽球計分與球場站位同屏，按加分即可看見發球亮框換區。'
+  summary: '手機羽球將球場放在上方、計分按鈕排在下方，點按時能看見發球亮框。'
 };

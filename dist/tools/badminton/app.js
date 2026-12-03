@@ -150,11 +150,13 @@
     const viewportBottom = viewportTop + (window.visualViewport?.height ?? innerHeight);
     const top = Math.max(viewportTop, header.getBoundingClientRect().bottom);
     const bottom = Math.min(viewportBottom, footer?.getBoundingClientRect().top ?? viewportBottom);
-    const scoreTop = card.querySelector('.scoreboard').getBoundingClientRect().top;
-    const mapBottom = card.querySelector('.court-map').getBoundingClientRect().bottom;
-    if (scoreTop >= top && mapBottom <= bottom) return;
+    const scoreboard = card.querySelector('.scoreboard').getBoundingClientRect();
+    const courtMapBox = card.querySelector('.court-map').getBoundingClientRect();
+    const areaTop = Math.min(scoreboard.top, courtMapBox.top);
+    const areaBottom = Math.max(scoreboard.bottom, courtMapBox.bottom);
+    if (areaTop >= top && areaBottom <= bottom) return;
     // 多場球賽只在計分區遭裁切時調整，讓下一球可在原位繼續計分。
-    const delta = scoreTop < top || mapBottom - scoreTop > bottom - top ? scoreTop - top : mapBottom - bottom;
+    const delta = areaTop < top || areaBottom - areaTop > bottom - top ? areaTop - top : areaBottom - bottom;
     (focused ? card : window).scrollBy({ top: delta, behavior: 'instant' });
   }
 

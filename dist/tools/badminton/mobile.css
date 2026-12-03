@@ -538,11 +538,11 @@
   }
 
   .scoreboard {
-    order: -2;
+    order: -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
     gap: 7px;
-    padding: 8px 0;
+    padding: 0 0 8px;
   }
 
   .team-score {
@@ -619,8 +619,8 @@
   }
 
   .court-body > .court-figure {
-    order: -1;
-    margin-bottom: 9px;
+    order: -2;
+    margin-block: 8px 9px;
   }
 
   .court-body .court-map {
