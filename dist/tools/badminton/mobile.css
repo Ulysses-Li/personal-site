@@ -504,6 +504,7 @@
 
   .court-tools {
     align-items: center;
+    flex-shrink: 0;
   }
 
   .court-tools button {
@@ -522,6 +523,8 @@
   }
 
   .court-body {
+    display: flex;
+    flex-direction: column;
     padding-inline: 14px !important;
   }
 
@@ -535,22 +538,24 @@
   }
 
   .scoreboard {
+    order: -2;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
-    gap: 8px;
-    padding: 10px 0 8px;
+    gap: 7px;
+    padding: 8px 0;
   }
 
   .team-score {
     --score-color: var(--badminton-team-a);
     --score-surface: var(--badminton-team-a-surface);
     display: grid;
-    grid-template-rows: auto 1fr auto auto;
-    justify-items: stretch;
+    grid-template-columns: minmax(0, 1fr) clamp(48px, 14vw, 65px);
+    grid-template-areas: "label point" "score point" "names names";
     align-items: center;
-    padding: 9px 8px 8px;
+    column-gap: 4px;
+    padding: 5px;
     border: 1px solid color-mix(in srgb, var(--score-color) 17%, transparent);
-    border-radius: 16px;
+    border-radius: 13px;
     background: var(--score-surface);
   }
 
@@ -560,36 +565,45 @@
   }
 
   .team-label {
-    font-size: 13px;
-    letter-spacing: .045em;
+    grid-area: label;
+    margin-bottom: 0 !important;
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: .02em;
   }
 
   .team-names {
-    min-height: 2.7em;
-    font-size: 13px;
-    line-height: 1.35;
+    grid-area: names;
+    min-height: 0;
+    padding-inline: 2px;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .score-number {
-    margin: 1px 0 5px;
-    font-size: clamp(52px, 15vw, 68px);
+    grid-area: score;
+    margin: 0;
+    font-size: clamp(29px, 8.75vw, 42px);
     line-height: 1;
   }
 
   .badminton-app .team-score .score-button {
+    grid-area: point;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    justify-self: center;
-    gap: 5px;
-    min-height: 52px;
+    gap: 2px;
+    min-height: 45px;
     margin-top: 0;
-    padding: 7px 4px;
+    padding: 6px 3px;
     border-color: var(--score-color);
-    border-radius: 11px;
+    border-radius: 9px;
     background: var(--score-color);
     color: white;
-    font-size: 17px;
+    font-size: 13px;
     font-weight: 800;
     line-height: 1.2;
     touch-action: manipulation;
@@ -600,15 +614,41 @@
   }
 
   .score-button svg.bi {
-    width: 20px;
-    height: 20px;
+    width: 13px;
+    height: 13px;
+  }
+
+  .court-body > .court-figure {
+    order: -1;
+    margin-bottom: 9px;
+  }
+
+  .court-body .court-map {
+    --zone-height: clamp(78px, calc(15vw + 25px), 108px);
+  }
+
+  .court-slot {
+    gap: 3px;
+    padding: 5px clamp(9px, 3vw, 20px);
+  }
+
+  .court-slot .position-label {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .court-slot .player-token {
+    padding: 3px 7px;
+    font-size: clamp(12px, 3.1vw, 14px);
+    line-height: 1.25;
+  }
+
+  .court-guide {
+    padding-top: 5px;
+    font-size: 10px;
   }
 
   .score-meta {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: stretch;
-    gap: 8px;
     margin-bottom: 12px;
   }
 
@@ -629,21 +669,11 @@
   }
 
   .score-undo-slot .small-action {
-    flex-direction: column;
-    gap: 3px;
-    width: 64px;
-    height: 100%;
-    min-height: 48px;
-    padding: 5px;
-    border-radius: 12px;
-    font-size: 11px;
-    line-height: 1.3;
     touch-action: manipulation;
   }
 
-  .score-undo-slot .small-action svg.bi {
-    width: 17px;
-    height: 17px;
+  .score-undo-slot .action-label {
+    display: none;
   }
 
   .match-actions {
@@ -948,7 +978,7 @@
   }
 
   .badminton-app .court-card.is-focused .score-number {
-    font-size: 72px;
+    font-size: clamp(29px, 8.75vw, 42px);
   }
 
   body.badminton-app.has-focused-court .toast-message {
@@ -989,6 +1019,10 @@
 
   .badminton-app .court-tools {
     gap: 3px !important;
+  }
+
+  .badminton-app .court-tools .status-pill:not(.wait) {
+    display: none;
   }
 
   .badminton-app .court-rule {

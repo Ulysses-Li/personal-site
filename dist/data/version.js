@@ -5,7 +5,7 @@
  */
 window.SITE_VERSION = {
   schemaVersion: 1,
-  version: '2.11.1',
+  version: '2.11.2',
   updatedAt: '2026-12-03',
-  summary: '羽球場地重新排版，發球區以亮框和柔光提示。'
+  summary: '手機羽球計分與球場站位同屏，按加分即可看見發球亮框換區。'
 };
